@@ -699,6 +699,51 @@ function BusinessCard(p: PageProps) {
   );
 }
 
+function SocialPost(p: PageProps) {
+  const t = p.tokens;
+  const main = p.colours[0];
+  const second = p.colours[1] ?? main;
+  const size = 300;
+  const storyW = Math.round(size * (9 / 16));
+  const mark = fit(p.client.logo.aspect, 72, 28);
+  return (
+    <Standard p={p} standfirst="One message per post, the main colour behind it, and the logo in a corner.">
+      <Module p={p} style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: t.space.lg }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: t.space.sm }}>
+          <div style={{ width: size, height: size, borderRadius: t.space.xs, background: main.hex, color: main.text, padding: t.space.md, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', boxShadow: edge(p, main.hex) }}>
+            <Logo p={p} w={mark.w} h={mark.h} filter={monoFilter(p, main.hex)} />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: t.space.xs }}>
+              <Headline p={p} size={t.type.h2}>
+                Hello from {p.client.name.replace(/[.!?]+$/, '')}.
+              </Headline>
+              <div style={{ fontSize: t.type.caption + 1 }}>Follow along for what’s new.</div>
+            </div>
+          </div>
+          <Caption p={p}>Post · 1080 × 1080 px</Caption>
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: t.space.sm }}>
+          <div style={{ width: storyW, height: size, borderRadius: t.space.xs, background: second.hex, color: second.text, padding: t.space.sm, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', boxShadow: edge(p, second.hex) }}>
+            <Logo p={p} w={mark.w * 0.8} h={mark.h * 0.8} filter={monoFilter(p, second.hex)} />
+            <Headline p={p} size={t.type.h3}>
+              Coming soon.
+            </Headline>
+          </div>
+          <Caption p={p}>Story · 1080 × 1920 px</Caption>
+        </div>
+      </Module>
+      <Cells
+        p={p}
+        cells={[
+          ['Posts', `${main.name} behind, one headline`],
+          ['Stories', `${second.name} behind`],
+          ['Logo', 'One colour, top left'],
+          ['Type', `Headlines in ${p.fonts.heading.name}`],
+        ]}
+      />
+    </Standard>
+  );
+}
+
 /* PAGES-BELOW */
 
 // Scaffolding while pages are added one by one: helpers the later pages use. Removed once all pages are in.
@@ -716,6 +761,7 @@ const pages: PageDef[] = [
   { id: 'typography', title: 'Typography', section: 'Type', Page: TypographyPage },
   { id: 'type-sizes', title: 'Type sizes', section: 'Type', Page: TypeSizes },
   { id: 'business-card', title: 'Business card', section: 'In use', Page: BusinessCard },
+  { id: 'social-post', title: 'Social post', section: 'In use', Page: SocialPost },
   /* PAGE-LIST */
 ];
 
