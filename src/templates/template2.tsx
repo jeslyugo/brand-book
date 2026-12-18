@@ -474,6 +474,47 @@ function Misuse(p: PageProps) {
   );
 }
 
+function ColoursPage(p: PageProps) {
+  const t = p.tokens;
+  return (
+    <Standard p={p} standfirst={`${p.colours.length} colours, taken from the logo. Always use these exact codes.`}>
+      <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: t.grid.gutter }}>
+        {p.colours.map((c, i) => (
+          <Module
+            key={c.name + i}
+            p={p}
+            bg={c.hex}
+            style={{ flex: i === 0 ? 2 : 1, color: c.text, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: t.space.md }}
+          >
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Caption p={p} colour={c.text}>
+                {pad(i + 1)}
+              </Caption>
+              <Headline p={p} size={i === 0 ? t.type.h2 : t.type.h3}>
+                {c.name}
+              </Headline>
+            </div>
+            <div style={{ display: 'flex', gap: t.space.lg, fontSize: t.type.body, fontVariantNumeric: 'tabular-nums', textAlign: 'right' }}>
+              <div>
+                <Caption p={p} colour={c.text}>
+                  HEX
+                </Caption>
+                {c.hex}
+              </div>
+              <div>
+                <Caption p={p} colour={c.text}>
+                  RGB
+                </Caption>
+                {rgbLabel(c.hex)}
+              </div>
+            </div>
+          </Module>
+        ))}
+      </div>
+    </Standard>
+  );
+}
+
 /* PAGES-BELOW */
 
 // Scaffolding while pages are added one by one: helpers the later pages use. Removed once all pages are in.
@@ -486,6 +527,7 @@ const pages: PageDef[] = [
   { id: 'construction', title: 'Logo construction', section: 'Logo', Page: Construction },
   { id: 'clear-space', title: 'Clear space and size', section: 'Logo', Page: ClearSpace },
   { id: 'misuse', title: 'Wrong ways to use the logo', section: 'Logo', Page: Misuse },
+  { id: 'colours', title: 'Colour palette', section: 'Colour', Page: ColoursPage },
   /* PAGE-LIST */
 ];
 
