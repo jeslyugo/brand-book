@@ -653,6 +653,52 @@ function TypeSizes(p: PageProps) {
   );
 }
 
+function BusinessCard(p: PageProps) {
+  const t = p.tokens;
+  const main = p.colours[0];
+  const cardW = 260;
+  const cardH = Math.round(cardW * (55 / 85));
+  const front = fit(p.client.logo.aspect, 110, 40);
+  const back = fit(p.client.logo.aspect, 130, 64);
+  const card: CSSProperties = { width: cardW, height: cardH, borderRadius: t.space.xs / 2, flex: 'none', boxSizing: 'border-box' };
+  return (
+    <Standard p={p} standfirst="Front and back, at 85 × 55 mm. The front carries the details; the back carries the brand.">
+      <Module p={p} bg={t.colour.dark} style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: t.space.lg }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: t.space.sm }}>
+          <div style={{ ...card, background: t.colour.light, padding: t.space.md, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+            <Logo p={p} w={front.w} h={front.h} />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <div style={{ fontFamily: p.fonts.heading.stack, fontWeight: p.fonts.heading.weight, fontSize: t.type.body + 1 }}>Full Name</div>
+              <div style={{ fontSize: t.type.caption - 2, color: t.colour.muted }}>Job title</div>
+              <div style={{ fontSize: t.type.caption - 2, marginTop: t.space.xs }}>name@company.com · 000 000 0000</div>
+            </div>
+          </div>
+          <Caption p={p} colour={`${t.colour.light}99`}>
+            Front
+          </Caption>
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: t.space.sm }}>
+          <div style={{ ...card, background: main.hex, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <Logo p={p} w={back.w} h={back.h} filter={monoFilter(p, main.hex)} />
+          </div>
+          <Caption p={p} colour={`${t.colour.light}99`}>
+            Back
+          </Caption>
+        </div>
+      </Module>
+      <Cells
+        p={p}
+        cells={[
+          ['Size', '85 × 55 mm, 3 mm bleed'],
+          ['Front', 'Full-colour logo on the light ground'],
+          ['Back', `One-colour logo on ${main.name}`],
+          ['Type', `${p.fonts.heading.name} and ${p.fonts.body.name}, 7–8 pt`],
+        ]}
+      />
+    </Standard>
+  );
+}
+
 /* PAGES-BELOW */
 
 // Scaffolding while pages are added one by one: helpers the later pages use. Removed once all pages are in.
@@ -669,6 +715,7 @@ const pages: PageDef[] = [
   { id: 'colours-in-use', title: 'Colours in use', section: 'Colour', Page: ColoursInUse },
   { id: 'typography', title: 'Typography', section: 'Type', Page: TypographyPage },
   { id: 'type-sizes', title: 'Type sizes', section: 'Type', Page: TypeSizes },
+  { id: 'business-card', title: 'Business card', section: 'In use', Page: BusinessCard },
   /* PAGE-LIST */
 ];
 
