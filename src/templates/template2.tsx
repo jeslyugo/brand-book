@@ -606,11 +606,15 @@ function TypeSizes(p: PageProps) {
   const t = p.tokens;
   const h = p.fonts.heading;
   const b = p.fonts.body;
+  // Width left for a sample line, and a wide-font estimate of a character's width, so wide
+  // heading fonts (Syne, Space Grotesk) shrink to fit instead of being cut off.
+  const room = (t.page.width - 2 * t.space.margin) * (5 / 8) - 2 * t.space.md - 72 - t.space.md;
+  const fits = (text: string, size: number) => Math.min(size, Math.floor(room / (text.length * 0.72)));
   const rows = [
-    { name: 'Display', size: t.type.display, face: h, sample: p.client.name, show: Math.min(t.type.display, t.type.headline * 1.2) },
-    { name: 'Headline', size: t.type.headline, face: h, sample: 'A headline sets the scene', show: t.type.headline * 0.8 },
-    { name: 'Subhead', size: t.type.h2, face: h, sample: 'A subhead breaks it up', show: t.type.h2 },
-    { name: 'Title', size: t.type.h3, face: h, sample: 'A title names a section', show: t.type.h3 },
+    { name: 'Display', size: t.type.display, face: h, sample: p.client.name, show: fits(p.client.name, t.type.headline * 1.2) },
+    { name: 'Headline', size: t.type.headline, face: h, sample: 'Set the scene', show: fits('Set the scene', t.type.headline * 0.8) },
+    { name: 'Subhead', size: t.type.h2, face: h, sample: 'Break it up', show: t.type.h2 },
+    { name: 'Title', size: t.type.h3, face: h, sample: 'Name a section', show: t.type.h3 },
     { name: 'Standfirst', size: t.type.standfirst, face: b, sample: 'A standfirst sums up the page in a sentence or two.', show: t.type.standfirst },
     { name: 'Body', size: t.type.body, face: b, sample: 'Body text carries the detail, at a size that is easy to read.', show: t.type.body },
     { name: 'Caption', size: t.type.caption, face: b, sample: 'Captions label images and small details.', show: t.type.caption },
