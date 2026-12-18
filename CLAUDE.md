@@ -10,7 +10,7 @@
 
 **When it works:** a stranger opens the live link with a sample logo and, unaided, downloads a brand book in under 15 minutes, with nothing broken or empty.
 
-**Stage we're on:** stage 1 is built and its checks pass on a laptop: client, colours, fonts, template 1 (13 pages) and the PDF (made on the server, `src/pdf/`). It isn't deployed to Vercel yet. Stage 2 is next. Update this line when a stage's checks pass.
+**Stage we're on:** stage 1 is built and its checks pass on a laptop: client, colours, fonts, template 1 (13 pages) and the PDF (made on the server, `src/pdf/`). It's live at https://brand-book-zeta-five.vercel.app (Vercel project `brand-book`, deploys from `main` of github.com/jeslyugo/brand-book). Stage 2 is next. Update this line when a stage's checks pass.
 
 **Full documents:** `docs/01-problem.md`, `02-prd.md`, `03-mvp.md`, `04-flows-and-screens.md`, `05-build-plan.md`, `06-design-system.md` (the app's own look) and `07-stage-1-plan.md` (stage 1 in three checkpoints). Where they differ, `05-build-plan.md` sets scope.
 
