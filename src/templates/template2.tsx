@@ -267,6 +267,40 @@ function Cover(p: PageProps) {
   );
 }
 
+function Contents(p: PageProps) {
+  const t = p.tokens;
+  const items = p.contents.filter((c) => c.number !== 1);
+  const half = Math.ceil(items.length / 2);
+  const columns = [items.slice(0, half), items.slice(half)];
+  return (
+    <Shell p={p} style={{ background: t.colour.dark, color: t.colour.light }}>
+      <TopBar p={p} colour={t.colour.light} />
+      <div style={{ ...grid(t), flex: 1, minHeight: 0 }}>
+        <div style={{ ...span(1, 3), display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: t.space.md }}>
+          <Headline p={p} size={t.type.headline * 1.4}>
+            {p.title}
+          </Headline>
+          <Standfirst p={p}>
+            Everything needed to use the {p.client.name} brand consistently, in {p.contents.length} pages.
+          </Standfirst>
+        </div>
+        {columns.map((col, ci) => (
+          <ol key={ci} style={{ ...(ci === 0 ? span(4, 6) : span(7, 8)), listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
+            {col.map((c) => (
+              <li key={c.number} style={{ display: 'flex', flexDirection: 'column', gap: 2, padding: `${t.space.sm}px 0`, borderTop: `1px solid ${t.colour.light}26` }}>
+                <Caption p={p} colour={`${t.colour.light}99`}>
+                  {pad(c.number)} · {c.section}
+                </Caption>
+                <span style={{ fontFamily: p.fonts.heading.stack, fontWeight: p.fonts.heading.weight, fontSize: t.type.h3, lineHeight: t.lineHeight.snug }}>{c.title}</span>
+              </li>
+            ))}
+          </ol>
+        ))}
+      </div>
+    </Shell>
+  );
+}
+
 /* PAGES-BELOW */
 
 // Scaffolding while pages are added one by one: helpers the later pages use. Removed once all pages are in.
@@ -274,6 +308,7 @@ void [rgbLabel, monoFilter, bestText, Body, Standard, Cells, Cross];
 
 const pages: PageDef[] = [
   { id: 'cover', title: 'Cover', section: 'Cover', Page: Cover },
+  { id: 'contents', title: 'Contents', section: 'Contents', Page: Contents },
   /* PAGE-LIST */
 ];
 
