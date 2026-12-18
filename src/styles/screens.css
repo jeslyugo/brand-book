@@ -192,6 +192,10 @@
 .pdf-status-error {
   color: var(--danger);
 }
+.template-switch button {
+  flex: none;
+  padding: 0 var(--s-4);
+}
 .editor-actions {
   display: flex;
   flex-wrap: wrap;
@@ -622,6 +626,12 @@
     width: 100%;
   }
   .editor-actions .btn {
+    flex: 1;
+  }
+  .template-switch {
+    flex-basis: 100%;
+  }
+  .template-switch button {
     flex: 1;
   }
   .pdf-status {

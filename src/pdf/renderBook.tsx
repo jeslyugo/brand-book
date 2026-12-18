@@ -2,12 +2,12 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { findPair } from '../lib/fontPairs';
 import type { Client } from '../state';
 import { resolveColours } from '../templates/resolve';
-import { template1 } from '../templates/template1';
+import { findTemplate } from '../templates';
 import { FONT_CSS } from './fontCss';
 
 /** One HTML document holding every page of the book at its real size, with its fonts inside. */
 export function renderBookHtml(client: Client, baseHref?: string) {
-  const template = template1;
+  const template = findTemplate(client.templateId);
   const t = template.tokens;
   const fonts = findPair(client.pairId);
   const colours = resolveColours(client.colours, t);

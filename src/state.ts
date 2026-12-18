@@ -15,6 +15,8 @@ export type Client = {
   logoColours: string[];
   colours: BrandColour[];
   pairId: string;
+  /** Which template the book uses; older clients have none and get template 1. */
+  templateId?: string;
 };
 
 export const MIN_COLOURS = 2;
@@ -36,7 +38,7 @@ export function suggestColours(fromLogo: string[]): BrandColour[] {
 }
 
 export function newClient(name: string, logo: Logo, logoColours: string[]): Client {
-  return { id: newId(), name: name.trim(), logo, logoColours, colours: suggestColours(logoColours), pairId: FONT_PAIRS[0].id };
+  return { id: newId(), name: name.trim(), logo, logoColours, colours: suggestColours(logoColours), pairId: FONT_PAIRS[0].id, templateId: 'template-1' };
 }
 
 type Action =
@@ -46,7 +48,8 @@ type Action =
   | { type: 'addColour' }
   | { type: 'removeColour'; id: string }
   | { type: 'resetColours' }
-  | { type: 'setPair'; pairId: string };
+  | { type: 'setPair'; pairId: string }
+  | { type: 'setTemplate'; templateId: string };
 
 function reducer(state: Client | null, action: Action): Client | null {
   if (action.type === 'start') return action.client;
@@ -70,6 +73,8 @@ function reducer(state: Client | null, action: Action): Client | null {
       return { ...state, colours: suggestColours(state.logoColours) };
     case 'setPair':
       return { ...state, pairId: action.pairId };
+    case 'setTemplate':
+      return { ...state, templateId: action.templateId };
   }
 }
 

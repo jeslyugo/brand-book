@@ -6,7 +6,7 @@ import type { Browser } from 'puppeteer-core';
 import { isHex } from '../lib/colour';
 import { FONT_PAIRS, findPair } from '../lib/fontPairs';
 import type { Client } from '../state';
-import { template1 } from '../templates/template1';
+import { TEMPLATES, findTemplate } from '../templates';
 import { renderBookHtml } from './renderBook';
 
 /** Vercel refuses bodies over 4.5 MB, so the app checks this before it sends. */
@@ -36,6 +36,7 @@ export function readClient(input: unknown): Client {
     return { id: String(i), name: typeof x.name === 'string' ? x.name.slice(0, 24) : '', hex: x.hex.toUpperCase(), fromLogo: false };
   });
   if (typeof c.pairId !== 'string' || !FONT_PAIRS.some((p) => p.id === c.pairId)) throw bad('Fonts');
+  if (c.templateId !== undefined && !TEMPLATES.some((t) => t.id === c.templateId)) throw bad('Template');
   return {
     id: 'pdf',
     name: c.name.trim(),
@@ -43,6 +44,7 @@ export function readClient(input: unknown): Client {
     logoColours: [],
     colours,
     pairId: c.pairId,
+    templateId: c.templateId,
   };
 }
 
@@ -61,7 +63,7 @@ async function launch(): Promise<Browser> {
  * from it; in the built function the fonts are inside the page and nothing is fetched.
  */
 export async function makePdf(client: Client, fontOrigin?: string): Promise<Uint8Array> {
-  const { width, height } = template1.tokens.page;
+  const { width, height } = findTemplate(client.templateId).tokens.page;
   const html = renderBookHtml(client, fontOrigin);
   const browser = await launch();
   try {

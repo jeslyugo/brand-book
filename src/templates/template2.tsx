@@ -1,0 +1,280 @@
+// Template 2: its design system (tokens) and its list of pages.
+// Every page reads the tokens and the client's choices, never fixed values.
+// Page numbers come from each page's place in the list.
+//
+// Look: modular. An 8-column grid; the page title sits in a left column (cols 1–3)
+// with the content in rounded modules beside it (cols 4–8); a thin top bar carries
+// the section and page number. Full-colour and dark pages (cover, contents, back
+// cover) pace the book. Type is set large and tight, labels small and spaced.
+import type { CSSProperties, ReactNode } from 'react';
+import { contrast, rgbLabel, textOn } from '../lib/colour';
+import type { PageDef, PageProps, ResolvedColour, Template, TemplateTokens } from './types';
+
+const tokens: TemplateTokens = {
+  page: { width: 1123, height: 794 }, // A4 landscape at 96 dpi
+  grid: { columns: 8, gutter: 16 },
+  colour: { light: '#F4F4F1', dark: '#121212', muted: '#6B6B66', line: '#D9D9D3', tint: '#E7E7E2', guide: '#2D5BFF' },
+  space: { xs: 6, sm: 12, md: 20, lg: 32, xl: 56, margin: 40 },
+  type: { display: 148, headline: 56, h2: 34, h3: 20, standfirst: 16, body: 13, caption: 10, kicker: 10 },
+  lineHeight: { tight: 0.96, snug: 1.3, body: 1.55 },
+  tracking: { kicker: '0.08em', display: '-0.035em' },
+  measure: 56,
+  logo: { clearSpace: 0.5, minPrintMm: 20, minScreenPx: 64 },
+};
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/* ---------- Helpers, all from tokens ---------- */
+
+function grid(t: TemplateTokens): CSSProperties {
+  return { display: 'grid', gridTemplateColumns: `repeat(${t.grid.columns}, minmax(0, 1fr))`, columnGap: t.grid.gutter };
+}
+const span = (from: number, to: number): CSSProperties => ({ gridColumn: `${from} / ${to + 1}` });
+
+/** Module corners come from the spacing scale. */
+const radius = (t: TemplateTokens) => t.space.sm;
+
+/** Fits a logo of this proportion inside a box. */
+function fit(aspect: number, maxW: number, maxH: number) {
+  const w = Math.min(maxW, maxH * aspect);
+  return { w, h: w / aspect };
+}
+
+/** A one-colour logo (white or black) that reads on this background. */
+function monoFilter(p: PageProps, bg: string) {
+  return textOn(bg, p.tokens.colour.light, p.tokens.colour.dark).isLight ? 'brightness(0) invert(1)' : 'brightness(0)';
+}
+
+/** The best text colour for a background: another brand colour if it reads well, else light or dark. */
+function bestText(p: PageProps, bg: ResolvedColour): { name: string; hex: string; ratio: number } {
+  const brand = p.colours
+    .filter((c) => c.hex !== bg.hex)
+    .map((c) => ({ name: c.name, hex: c.hex, ratio: contrast(bg.hex, c.hex) }))
+    .sort((a, b) => b.ratio - a.ratio)[0];
+  if (brand && brand.ratio >= 4.5) return brand;
+  const isLight = bg.text === p.tokens.colour.light;
+  return { name: isLight ? 'Light' : 'Dark', hex: bg.text, ratio: bg.ratio };
+}
+
+/** A hairline on colours too close to the page to see their edge. */
+function edge(p: PageProps, hex: string): string | undefined {
+  return contrast(hex, p.tokens.colour.light) < 1.3 ? `inset 0 0 0 1px ${p.tokens.colour.line}` : undefined;
+}
+
+/* ---------- Furniture: one fixed style each ---------- */
+
+function Shell({ p, children, style }: { p: PageProps; children: ReactNode; style?: CSSProperties }) {
+  const t = p.tokens;
+  return (
+    <div
+      style={{
+        width: t.page.width,
+        height: t.page.height,
+        boxSizing: 'border-box',
+        background: t.colour.light,
+        color: t.colour.dark,
+        fontFamily: p.fonts.body.stack,
+        fontWeight: p.fonts.body.weight,
+        fontSize: t.type.body,
+        lineHeight: t.lineHeight.body,
+        overflow: 'hidden',
+        position: 'relative',
+        padding: t.space.margin,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: t.space.md,
+        ...style,
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+function Kicker({ p, children, colour }: { p: PageProps; children: ReactNode; colour?: string }) {
+  const t = p.tokens;
+  return (
+    <div style={{ fontSize: t.type.kicker, lineHeight: 1.4, fontWeight: 600, letterSpacing: t.tracking.kicker, textTransform: 'uppercase', color: colour }}>
+      {children}
+    </div>
+  );
+}
+
+function Headline({ p, size, children, colour, style }: { p: PageProps; size?: number; children: ReactNode; colour?: string; style?: CSSProperties }) {
+  return (
+    <div
+      style={{
+        fontFamily: p.fonts.heading.stack,
+        fontWeight: p.fonts.heading.weight,
+        fontSize: size ?? p.tokens.type.headline,
+        lineHeight: p.tokens.lineHeight.tight,
+        letterSpacing: p.tokens.tracking.display,
+        color: colour,
+        textWrap: 'balance',
+        ...style,
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+function Standfirst({ p, children, colour }: { p: PageProps; children: ReactNode; colour?: string }) {
+  const t = p.tokens;
+  return <p style={{ margin: 0, fontSize: t.type.standfirst, lineHeight: t.lineHeight.snug, color: colour, textWrap: 'pretty' }}>{children}</p>;
+}
+
+function Body({ p, children, colour }: { p: PageProps; children: ReactNode; colour?: string }) {
+  return <p style={{ margin: 0, maxWidth: `${p.tokens.measure}ch`, color: colour, textWrap: 'pretty' }}>{children}</p>;
+}
+
+function Caption({ p, children, colour, style }: { p: PageProps; children: ReactNode; colour?: string; style?: CSSProperties }) {
+  return <div style={{ fontSize: p.tokens.type.caption, lineHeight: 1.45, color: colour ?? p.tokens.colour.muted, ...style }}>{children}</div>;
+}
+
+/** The thin bar across the top of every page: section on the left, page number on the right. */
+function TopBar({ p, colour, left }: { p: PageProps; colour?: string; left?: ReactNode }) {
+  const t = p.tokens;
+  return (
+    <div
+      style={{
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'baseline',
+        paddingBottom: t.space.sm,
+        borderBottom: `1px solid ${colour ? `${colour}40` : t.colour.line}`,
+        color: colour,
+      }}
+    >
+      <Kicker p={p} colour={colour}>
+        {left ?? p.section}
+      </Kicker>
+      <Kicker p={p} colour={colour}>
+        {p.client.name} · {pad(p.pageNumber)}/{pad(p.pageCount)}
+      </Kicker>
+    </div>
+  );
+}
+
+/** A rounded content module. */
+function Module({ p, children, bg, style }: { p: PageProps; children?: ReactNode; bg?: string; style?: CSSProperties }) {
+  const t = p.tokens;
+  const ground = bg ?? t.colour.tint;
+  return (
+    <div style={{ background: ground, borderRadius: radius(t), padding: t.space.md, position: 'relative', overflow: 'hidden', minWidth: 0, minHeight: 0, boxShadow: edge(p, ground), ...style }}>
+      {children}
+    </div>
+  );
+}
+
+/** A standard inside page: big page number and title in the left column, content modules on the right. */
+function Standard({ p, standfirst, children }: { p: PageProps; standfirst: ReactNode; children: ReactNode }) {
+  const t = p.tokens;
+  return (
+    <Shell p={p}>
+      <TopBar p={p} />
+      <div style={{ ...grid(t), flex: 1, minHeight: 0 }}>
+        <div style={{ ...span(1, 3), display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: t.space.md, paddingRight: t.space.md }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: t.space.md }}>
+            <Headline p={p} size={t.type.h2} colour={t.colour.muted}>
+              {pad(p.pageNumber)}
+            </Headline>
+            <Headline p={p}>{p.title}</Headline>
+          </div>
+          <Standfirst p={p}>{standfirst}</Standfirst>
+        </div>
+        <div style={{ ...span(4, 8), display: 'flex', flexDirection: 'column', gap: t.grid.gutter, minHeight: 0 }}>{children}</div>
+      </div>
+    </Shell>
+  );
+}
+
+function Logo({ p, w, h, filter, style }: { p: PageProps; w: number; h: number; filter?: string; style?: CSSProperties }) {
+  return (
+    <img
+      src={p.client.logo.src}
+      alt={`${p.client.name} logo`}
+      style={{ display: 'block', width: w, height: h, objectFit: 'contain', filter, flex: 'none', ...style }}
+    />
+  );
+}
+
+/** A row of label-and-value cells, ruled between. */
+function Cells({ p, cells, colour }: { p: PageProps; cells: [string, ReactNode][]; colour?: string }) {
+  const t = p.tokens;
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cells.length}, minmax(0, 1fr))`, borderTop: `1px solid ${colour ? `${colour}40` : t.colour.line}` }}>
+      {cells.map(([label, value], i) => (
+        <div
+          key={label}
+          style={{
+            padding: `${t.space.sm}px ${i === 0 ? 0 : t.space.sm}px 0`,
+            borderLeft: i === 0 ? undefined : `1px solid ${colour ? `${colour}40` : t.colour.line}`,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 2,
+            minWidth: 0,
+            color: colour,
+          }}
+        >
+          <Caption p={p} colour={colour}>
+            {label}
+          </Caption>
+          <div style={{ fontSize: t.type.body }}>{value}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** The ✕ beside each wrong way to use the logo. */
+function Cross({ p }: { p: PageProps }) {
+  const c = p.tokens.colour;
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" style={{ flex: 'none' }}>
+      <circle cx="9" cy="9" r="9" fill={c.dark} />
+      <path d="M6 6l6 6M12 6l-6 6" stroke={c.light} strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/* ---------- Pages ---------- */
+
+function Cover(p: PageProps) {
+  const t = p.tokens;
+  const main = p.colours[0];
+  const len = Math.max(p.client.name.length, 1);
+  const nameSize = Math.max(t.type.headline, Math.min(t.type.display, Math.floor(1500 / len)));
+  const logo = fit(p.client.logo.aspect, 260, 220);
+  return (
+    <Shell p={p} style={{ background: main.hex, color: main.text }}>
+      <TopBar p={p} colour={main.text} left="Brand guidelines" />
+      <div style={{ ...grid(t), flex: 1, minHeight: 0 }}>
+        <div style={{ ...span(1, 5), display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', gap: t.space.lg }}>
+          <Headline p={p} size={nameSize}>
+            {p.client.name}
+          </Headline>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: t.space.md }}>
+            <Standfirst p={p}>Logo, colour and type, and how they work together.</Standfirst>
+            <Kicker p={p}>Edition {new Date().getFullYear()}</Kicker>
+          </div>
+        </div>
+        <Module p={p} bg={t.colour.light} style={{ ...span(6, 8), display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <Logo p={p} w={logo.w} h={logo.h} />
+        </Module>
+      </div>
+    </Shell>
+  );
+}
+
+/* PAGES-BELOW */
+
+// Scaffolding while pages are added one by one: helpers the later pages use. Removed once all pages are in.
+void [rgbLabel, monoFilter, bestText, Body, Standard, Cells, Cross];
+
+const pages: PageDef[] = [
+  { id: 'cover', title: 'Cover', section: 'Cover', Page: Cover },
+  /* PAGE-LIST */
+];
+
+export const template2: Template = { id: 'template-2', name: 'Template 2', tokens, pages };

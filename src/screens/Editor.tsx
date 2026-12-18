@@ -3,12 +3,11 @@ import { Check, ChevronLeft, ChevronRight, Download, LoaderCircle, Pipette, Plus
 import { normaliseHex } from '../lib/colour';
 import { FONT_PAIRS, findPair } from '../lib/fontPairs';
 import { MAX_COLOURS, MIN_COLOURS, type BrandColour, type Client, type ClientDispatch } from '../state';
-import { template1 } from '../templates/template1';
+import { TEMPLATES, findTemplate } from '../templates';
 import type { ResolvedColour } from '../templates/types';
 import { PageFrame } from '../editor/PageFrame';
 import { resolveColours } from '../templates/resolve';
 
-const template = template1;
 const READABLE = 4.5;
 const CONTROL_TABS = [
   { id: 'colours', label: 'Colours' },
@@ -29,6 +28,7 @@ export function Editor({ client, dispatch }: { client: Client; dispatch: ClientD
   const stripRef = useRef<HTMLOListElement>(null);
   const controlsRef = useRef<HTMLElement>(null);
   const fonts = findPair(client.pairId);
+  const template = findTemplate(client.templateId);
   const t = template.tokens;
 
   const colours: ResolvedColour[] = useMemo(() => resolveColours(client.colours, t), [client.colours, t]);
@@ -86,6 +86,13 @@ export function Editor({ client, dispatch }: { client: Client; dispatch: ClientD
           <h1 className="display">{client.name}</h1>
         </div>
         <div className="editor-actions">
+          <div className="seg template-switch" role="group" aria-label="Template">
+            {TEMPLATES.map((tp) => (
+              <button key={tp.id} aria-pressed={tp.id === template.id} onClick={() => dispatch({ type: 'setTemplate', templateId: tp.id })}>
+                {tp.name}
+              </button>
+            ))}
+          </div>
           <button className="btn btn-secondary" onClick={() => dispatch({ type: 'clear' })}>
             New client
           </button>
@@ -181,7 +188,7 @@ export function Editor({ client, dispatch }: { client: Client; dispatch: ClientD
             <FontsTile pairId={client.pairId} dispatch={dispatch} />
           </div>
           <div className="ctl" id="ctl-readability" data-active={tab === 'readability' || undefined}>
-            <ReadabilityTile colours={colours} />
+            <ReadabilityTile colours={colours} light={t.colour.light} />
           </div>
         </aside>
       </div>
@@ -374,7 +381,7 @@ function FontsTile({ pairId, dispatch }: { pairId: string; dispatch: ClientDispa
   );
 }
 
-function ReadabilityTile({ colours }: { colours: ResolvedColour[] }) {
+function ReadabilityTile({ colours, light }: { colours: ResolvedColour[]; light: string }) {
   const hard = colours.filter((c) => c.ratio < READABLE);
   return (
     <section className="tile tile-dark" aria-labelledby="read-heading">
@@ -400,16 +407,12 @@ function ReadabilityTile({ colours }: { colours: ResolvedColour[] }) {
               A
             </span>
             <span className="read-name">{c.name}</span>
-            <span className="read-note">{c.ratio < READABLE ? 'Hard to read' : isLightText(c) ? 'Light text' : 'Dark text'}</span>
+            <span className="read-note">{c.ratio < READABLE ? 'Hard to read' : c.text === light ? 'Light text' : 'Dark text'}</span>
           </li>
         ))}
       </ul>
     </section>
   );
-}
-
-function isLightText(c: ResolvedColour) {
-  return c.text === template.tokens.colour.light;
 }
 
 /** "Àdùn Juice Co." → "adun-juice-co", for the file name. */
