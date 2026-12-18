@@ -382,6 +382,54 @@ function Construction(p: PageProps) {
   );
 }
 
+function ClearSpace(p: PageProps) {
+  const t = p.tokens;
+  const aspect = p.client.logo.aspect;
+  const box = fit(aspect, 220, 130);
+  const x = box.h * t.logo.clearSpace;
+  const sizes = [t.type.headline, t.type.h2, t.type.h3];
+  const marker = (style: CSSProperties) => (
+    <span style={{ position: 'absolute', fontSize: t.type.caption, color: t.colour.guide, ...style }}>x</span>
+  );
+  return (
+    <Standard p={p} standfirst="Give the logo room to breathe, and never use it smaller than it can be read.">
+      <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: '3fr 2fr', gap: t.grid.gutter }}>
+        <Module p={p} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: t.space.md }}>
+          <Kicker p={p}>Clear space</Kicker>
+          <div style={{ position: 'relative', padding: x, background: `${t.colour.guide}14`, outline: `1px dashed ${t.colour.guide}` }}>
+            <div style={{ outline: `1px solid ${t.colour.guide}` }}>
+              <Logo p={p} w={box.w} h={box.h} />
+            </div>
+            {marker({ top: x / 2 - 8, left: '50%' })}
+            {marker({ bottom: x / 2 - 8, left: '50%' })}
+            {marker({ left: x / 2 - 3, top: '50%', transform: 'translateY(-50%)' })}
+            {marker({ right: x / 2 - 3, top: '50%', transform: 'translateY(-50%)' })}
+          </div>
+          <Caption p={p}>x is {Math.round(t.logo.clearSpace * 100)}% of the logo’s height, on every side.</Caption>
+        </Module>
+        <Module p={p} style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: t.space.md }}>
+          <Kicker p={p}>Minimum size</Kicker>
+          <div style={{ display: 'flex', alignItems: 'flex-end', gap: t.space.md }}>
+            {sizes.map((h) => {
+              const s = fit(aspect, h * 2.4, h);
+              return <Logo key={h} p={p} w={s.w} h={s.h} />;
+            })}
+          </div>
+          <Caption p={p}>Smaller than this, details fill in and the logo stops reading.</Caption>
+        </Module>
+      </div>
+      <Cells
+        p={p}
+        cells={[
+          ['In print', `At least ${t.logo.minPrintMm} mm wide`],
+          ['On screen', `At least ${t.logo.minScreenPx} px wide`],
+          ['Clear space', `${Math.round(t.logo.clearSpace * 100)}% of its height`],
+        ]}
+      />
+    </Standard>
+  );
+}
+
 /* PAGES-BELOW */
 
 // Scaffolding while pages are added one by one: helpers the later pages use. Removed once all pages are in.
@@ -392,6 +440,7 @@ const pages: PageDef[] = [
   { id: 'contents', title: 'Contents', section: 'Contents', Page: Contents },
   { id: 'logo', title: 'The logo', section: 'Logo', Page: LogoPage },
   { id: 'construction', title: 'Logo construction', section: 'Logo', Page: Construction },
+  { id: 'clear-space', title: 'Clear space and size', section: 'Logo', Page: ClearSpace },
   /* PAGE-LIST */
 ];
 
