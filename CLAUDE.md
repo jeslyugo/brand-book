@@ -10,7 +10,15 @@
 
 **When it works:** a stranger opens the live link with a sample logo and, unaided, downloads a brand book in under 15 minutes, with nothing broken or empty.
 
-**Stage we're on:** stage 1 is built and its checks pass on a laptop: client, colours, fonts, template 1 (13 pages) and the PDF (made on the server, `src/pdf/`). It's live at https://brand-book-zeta-five.vercel.app (Vercel project `brand-book`, deploys from `main` of github.com/jeslyugo/brand-book). Stage 2 is next. Update this line when a stage's checks pass.
+**Stage we're on:** stage 1 is done. Stage 2 is next: sign-up and sign-in, saved clients, Add a page, and the logo assets as PNGs. Update this line when a stage's checks pass.
+
+**What the app has now:**
+- Live at https://brand-book-zeta-five.vercel.app. Vercel project `brand-book` deploys every push to `main` of github.com/jeslyugo/brand-book (public).
+- New client: a name and an SVG or PNG logo (up to 5 MB), or the sample logo. Colours are suggested from the logo.
+- Editor: change 2–5 colours (name, hex, picker, reset to the logo's colours), pick one of 6 bundled font pairs, and see a readability check.
+- Template 1: 13 pages (cover, contents, logo, construction, clear space, wrong uses, palette, colours in use, typography, type sizes, business card, social post, back cover), all reading its tokens.
+- Download PDF: a 13-page A4 landscape PDF made on the server (`src/pdf/`, `api/pdf.js`), with the client's fonts inside.
+- No sign-in or saving yet: the client lives in the browser tab.
 
 **Full documents:** `docs/01-problem.md`, `02-prd.md`, `03-mvp.md`, `04-flows-and-screens.md`, `05-build-plan.md`, `06-design-system.md` (the app's own look) and `07-stage-1-plan.md` (stage 1 in three checkpoints). Where they differ, `05-build-plan.md` sets scope.
 
@@ -19,6 +27,8 @@
 **Stack**
 - React, Vite and TypeScript, deployed on Vercel.
 - Laptop first: design for a laptop screen, and make sure every screen still opens and works on a phone.
+- On every screen size the book stays in view while the controls change it: three columns from 1400 px, book and controls side by side from 1024 px, and below that the book on top with the controls in tabs.
+- The PDF is made on the server from the same page components as the preview, and it refuses to download rather than fall back to another font.
 - Supabase for data and sign-in: email and password only, with "Confirm email" turned off. The app never sends email.
 - Payments in naira go through Paystack. They start and are confirmed on the server. Never trust the browser for whether someone is Pro.
 - Secret keys go only into Vercel's environment settings. Never put them in code, in `.env` files that get committed, or in the browser bundle.
@@ -45,7 +55,7 @@
 ## Before you say it's done
 
 1. The build passes with no TypeScript errors.
-2. Open the app in the browser at laptop width, then at phone width, and walk through what you changed.
+2. Open the app in the browser at laptop width (1440 and 1280), tablet width (1024 and 768), then phone width, and walk through what you changed.
 3. Run the current stage's "Done when" checks from `docs/05-build-plan.md` that your change touches.
 4. If the change touches pages, templates or fonts, download the PDF and check every page and every font.
 5. Make sure no secret key appears anywhere in the code or the browser.
