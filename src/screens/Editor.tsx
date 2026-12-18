@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Check, ChevronLeft, ChevronRight, Download, LoaderCircle, Pipette, Plus, RotateCcw, Trash2, TriangleAlert } from 'lucide-react';
+import { Check, ChevronLeft, LayoutGrid, ChevronRight, Download, LoaderCircle, Pipette, Plus, RotateCcw, Trash2, TriangleAlert } from 'lucide-react';
 import { normaliseHex } from '../lib/colour';
 import { FONT_PAIRS, findPair } from '../lib/fontPairs';
 import { MAX_COLOURS, MIN_COLOURS, type BrandColour, type Client, type ClientDispatch } from '../state';
@@ -94,7 +94,8 @@ export function Editor({ client, dispatch }: { client: Client; dispatch: ClientD
             ))}
           </div>
           <button className="btn btn-secondary" onClick={() => dispatch({ type: 'clear' })}>
-            New client
+            <LayoutGrid aria-hidden="true" />
+            All brands
           </button>
           <button className="btn btn-accent btn-lg" onClick={downloadPdf} disabled={pdf.kind === 'making'} aria-describedby="pdf-status">
             {pdf.kind === 'making' ? <LoaderCircle className="spin" aria-hidden="true" /> : <Download aria-hidden="true" />}

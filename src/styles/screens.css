@@ -12,6 +12,7 @@
   max-width: 1120px;
   display: flex;
   align-items: center;
+  justify-content: space-between;
   height: 48px;
   padding: 0 var(--s-2);
 }
@@ -143,10 +144,94 @@
   justify-content: space-between;
   align-items: center;
 }
+/* All brands (src/screens/Brands.tsx) */
+.brands {
+  width: 100%;
+  max-width: 1120px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-8);
+}
+.brands-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s-6);
+  padding: 0 var(--s-2);
+}
+.brands-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: var(--s-6);
+}
+.brand-card {
+  min-width: 0;
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  padding: var(--s-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+.brand-open {
+  all: unset;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  cursor: pointer;
+  border-radius: var(--r-md);
+}
+.brand-open:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
+}
+.brand-open .page-frame {
+  transition: transform 200ms var(--ease);
+}
+.brand-open:hover .page-frame {
+  transform: translateY(-2px);
+}
+.brand-name {
+  padding: 0 var(--s-1);
+  overflow-wrap: anywhere;
+}
+.brand-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  min-height: 40px;
+  padding-left: var(--s-1);
+}
+.brand-confirm {
+  flex-wrap: wrap;
+  background: var(--surface-sunken);
+  border-radius: var(--r-sm);
+  padding: var(--s-2) var(--s-2) var(--s-2) var(--s-3);
+}
+.brand-confirm-actions {
+  display: flex;
+  gap: var(--s-1);
+  margin-left: auto;
+}
+
 @media (max-width: 640px) {
   .start-card {
     padding: var(--s-6);
     border-radius: var(--r-lg);
+  }
+  .brands-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .brands-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
   .start-actions .btn {
     width: 100%;

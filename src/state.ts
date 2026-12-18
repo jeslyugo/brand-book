@@ -1,6 +1,7 @@
-// The client being worked on. Stage 1 has no saving: it lives in this browser tab
-// (session storage, so a refresh keeps it and closing the tab loses it).
+// The client being worked on. It lives in this browser tab (session storage, so a refresh
+// keeps it), and every change is also saved to the brands list in this browser (src/brands.ts).
 import { useEffect, useReducer } from 'react';
+import { queueSave } from './brands';
 import { FONT_PAIRS } from './lib/fontPairs';
 
 export type BrandColour = { id: string; name: string; hex: string; fromLogo: boolean };
@@ -17,6 +18,8 @@ export type Client = {
   pairId: string;
   /** Which template the book uses; older clients have none and get template 1. */
   templateId?: string;
+  /** When the brand was last changed, for the brands list. */
+  updatedAt?: number;
 };
 
 export const MIN_COLOURS = 2;
@@ -38,7 +41,7 @@ export function suggestColours(fromLogo: string[]): BrandColour[] {
 }
 
 export function newClient(name: string, logo: Logo, logoColours: string[]): Client {
-  return { id: newId(), name: name.trim(), logo, logoColours, colours: suggestColours(logoColours), pairId: FONT_PAIRS[0].id, templateId: 'template-1' };
+  return { id: newId(), name: name.trim(), logo, logoColours, colours: suggestColours(logoColours), pairId: FONT_PAIRS[0].id, templateId: 'template-1', updatedAt: Date.now() };
 }
 
 type Action =
@@ -54,6 +57,11 @@ type Action =
 function reducer(state: Client | null, action: Action): Client | null {
   if (action.type === 'start') return action.client;
   if (action.type === 'clear' || !state) return null;
+  const next = edit(state, action);
+  return next === state ? state : { ...next, updatedAt: Date.now() };
+}
+
+function edit(state: Client, action: Exclude<Action, { type: 'start' } | { type: 'clear' }>): Client {
   switch (action.type) {
     case 'setColour':
       return {
@@ -93,6 +101,7 @@ export function useClient() {
   const [client, dispatch] = useReducer(reducer, null, load);
   useEffect(() => {
     try {
+      if (client) queueSave(client);
       if (client) sessionStorage.setItem(KEY, JSON.stringify(client));
       else sessionStorage.removeItem(KEY);
     } catch {

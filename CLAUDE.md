@@ -18,7 +18,8 @@
 - Editor: change 2–5 colours (name, hex, picker, reset to the logo's colours), pick one of 6 bundled font pairs, and see a readability check.
 - Template 1: 13 pages (cover, contents, logo, construction, clear space, wrong uses, palette, colours in use, typography, type sizes, business card, social post, back cover), all reading its tokens.
 - Download PDF: a 13-page A4 landscape PDF made on the server (`src/pdf/`, `api/pdf.js`), with the client's fonts inside.
-- No sign-in or saving yet: the client lives in the browser tab.
+- All brands: every brand is saved in this browser (IndexedDB, `src/brands.ts`) and listed with its cover; open, start a new one, or delete one. No sign-in yet, so the list isn't on other devices.
+- Two templates, with a Template 1 / Template 2 switch in the editor header.
 
 **Full documents:** `docs/01-problem.md`, `02-prd.md`, `03-mvp.md`, `04-flows-and-screens.md`, `05-build-plan.md`, `06-design-system.md` (the app's own look) and `07-stage-1-plan.md` (stage 1 in three checkpoints). Where they differ, `05-build-plan.md` sets scope.
 

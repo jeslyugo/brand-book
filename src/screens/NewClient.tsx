@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type DragEvent, type FormEvent } from 'react';
-import { ArrowRight, FileUp, LoaderCircle, Pipette, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, FileUp, LoaderCircle, Pipette, Sparkles } from 'lucide-react';
 import { LogoError, cleanSvg, svgAspect, svgColours, svgDataUrl, MAX_SVG_BYTES } from '../lib/svg';
 import { PngError, readPngFile } from '../lib/png';
 import { newClient, type ClientDispatch, type Logo } from '../state';
@@ -14,7 +14,7 @@ function fromSvgText(text: string, fileName: string): Picked {
   return { logo: { kind: 'svg', src: svgDataUrl(svg), aspect: svgAspect(svg), fileName }, colours: svgColours(svg) };
 }
 
-export function NewClient({ dispatch }: { dispatch: ClientDispatch }) {
+export function NewClient({ dispatch, onBack }: { dispatch: ClientDispatch; onBack?: () => void }) {
   const [name, setName] = useState('');
   const [nameError, setNameError] = useState('');
   const [logo, setLogo] = useState<Picked | null>(null);
@@ -83,6 +83,12 @@ export function NewClient({ dispatch }: { dispatch: ClientDispatch }) {
     <div className="start">
       <header className="topbar">
         <span className="wordmark">Brand Book</span>
+        {onBack && (
+          <button type="button" className="btn btn-ghost btn-sm" onClick={onBack}>
+            <ArrowLeft aria-hidden="true" />
+            All brands
+          </button>
+        )}
       </header>
 
       <form className="start-card card" onSubmit={submit} noValidate>
