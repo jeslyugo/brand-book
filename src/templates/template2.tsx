@@ -430,6 +430,50 @@ function ClearSpace(p: PageProps) {
   );
 }
 
+function Misuse(p: PageProps) {
+  const t = p.tokens;
+  const main = p.colours[0];
+  const s = fit(p.client.logo.aspect, 140, 80);
+  const cases: { label: string; bg?: string; logo: CSSProperties; filter?: string }[] = [
+    { label: 'Don’t stretch or squash it.', logo: { transform: 'scaleX(1.5)' } },
+    { label: 'Don’t rotate it.', logo: { transform: 'rotate(-16deg)' } },
+    { label: 'Don’t change its colours.', logo: {}, filter: 'hue-rotate(150deg) saturate(1.4)' },
+    { label: 'Don’t add shadows or effects.', logo: {}, filter: `drop-shadow(6px 8px 4px ${t.colour.dark}80)` },
+    { label: 'Don’t place it where it gets lost.', bg: main.hex, logo: { opacity: 0.85 } },
+    { label: 'Don’t crop it.', logo: { transform: 'scale(3) translate(14%, 16%)' } },
+  ];
+  return (
+    <Standard p={p} standfirst="Each of these weakens the logo. If something looks off, go back to the original files.">
+      <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gridTemplateRows: 'repeat(2, minmax(0, 1fr))', gap: t.grid.gutter }}>
+        {cases.map((c) => (
+          <Module key={c.label} p={p} bg={c.bg} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}>
+            <Logo p={p} w={s.w} h={s.h} filter={c.filter} style={c.logo} />
+            <div
+              style={{
+                position: 'absolute',
+                left: t.space.sm,
+                right: t.space.sm,
+                bottom: t.space.sm,
+                display: 'flex',
+                alignItems: 'center',
+                gap: t.space.xs,
+                background: t.colour.light,
+                borderRadius: radius(t),
+                padding: `${t.space.xs}px ${t.space.sm}px`,
+              }}
+            >
+              <Cross p={p} />
+              <Caption p={p} colour={t.colour.dark}>
+                {c.label}
+              </Caption>
+            </div>
+          </Module>
+        ))}
+      </div>
+    </Standard>
+  );
+}
+
 /* PAGES-BELOW */
 
 // Scaffolding while pages are added one by one: helpers the later pages use. Removed once all pages are in.
@@ -441,6 +485,7 @@ const pages: PageDef[] = [
   { id: 'logo', title: 'The logo', section: 'Logo', Page: LogoPage },
   { id: 'construction', title: 'Logo construction', section: 'Logo', Page: Construction },
   { id: 'clear-space', title: 'Clear space and size', section: 'Logo', Page: ClearSpace },
+  { id: 'misuse', title: 'Wrong ways to use the logo', section: 'Logo', Page: Misuse },
   /* PAGE-LIST */
 ];
 
