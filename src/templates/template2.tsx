@@ -744,10 +744,26 @@ function SocialPost(p: PageProps) {
   );
 }
 
-/* PAGES-BELOW */
+function BackCover(p: PageProps) {
+  const t = p.tokens;
+  const logo = fit(p.client.logo.aspect, 240, 130);
+  return (
+    <Shell p={p} style={{ background: t.colour.dark, color: t.colour.light }}>
+      <TopBar p={p} colour={t.colour.light} left="Brand guidelines" />
+      <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <Logo p={p} w={logo.w} h={logo.h} filter={monoFilter(p, t.colour.dark)} />
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+        <Headline p={p} size={t.type.h2}>
+          {p.client.name}
+        </Headline>
+        <Kicker p={p}>Edition {new Date().getFullYear()}</Kicker>
+      </div>
+    </Shell>
+  );
+}
 
-// Scaffolding while pages are added one by one: helpers the later pages use. Removed once all pages are in.
-void [rgbLabel, monoFilter, bestText, Body, Standard, Cells, Cross];
+/* PAGES-BELOW */
 
 const pages: PageDef[] = [
   { id: 'cover', title: 'Cover', section: 'Cover', Page: Cover },
@@ -762,6 +778,7 @@ const pages: PageDef[] = [
   { id: 'type-sizes', title: 'Type sizes', section: 'Type', Page: TypeSizes },
   { id: 'business-card', title: 'Business card', section: 'In use', Page: BusinessCard },
   { id: 'social-post', title: 'Social post', section: 'In use', Page: SocialPost },
+  { id: 'back-cover', title: 'Back cover', section: 'Back cover', Page: BackCover },
   /* PAGE-LIST */
 ];
 
