@@ -333,6 +333,55 @@ function LogoPage(p: PageProps) {
   );
 }
 
+function Construction(p: PageProps) {
+  const t = p.tokens;
+  const aspect = p.client.logo.aspect;
+  const box = fit(aspect, 420, 300);
+  const unit = box.h / 4; // x: a quarter of the logo's height
+  const across = box.w / unit;
+  const lines: ReactNode[] = [];
+  for (let i = 1; i * unit < box.w - 0.5; i++) lines.push(<line key={`v${i}`} x1={i * unit} y1={-unit} x2={i * unit} y2={box.h + unit} />);
+  for (let i = 0; i <= 4; i++) lines.push(<line key={`h${i}`} x1={-unit} y1={i * unit} x2={box.w + unit} y2={i * unit} />);
+  const labelStyle = { fontFamily: 'inherit', fontSize: t.type.caption, fill: t.colour.guide } as const;
+  return (
+    <Standard p={p} standfirst="The logo sits on a simple grid. Keeping its proportions keeps it recognisable at every size.">
+      <Module p={p} bg={t.colour.light} style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: `inset 0 0 0 1px ${t.colour.line}` }}>
+        <div style={{ position: 'relative', width: box.w, height: box.h }}>
+          <svg width={box.w} height={box.h} style={{ position: 'absolute', inset: 0, overflow: 'visible' }} aria-hidden="true">
+            <g stroke={t.colour.guide} strokeWidth={0.75} opacity={0.3}>
+              {lines}
+            </g>
+          </svg>
+          <Logo p={p} w={box.w} h={box.h} style={{ position: 'relative' }} />
+          <svg width={box.w} height={box.h} style={{ position: 'absolute', inset: 0, overflow: 'visible' }} aria-hidden="true">
+            <rect x={0} y={0} width={box.w} height={box.h} fill="none" stroke={t.colour.guide} strokeWidth={1} />
+            <rect x={0} y={box.h} width={unit} height={unit} fill={`${t.colour.guide}26`} stroke={t.colour.guide} strokeWidth={1} />
+            <text x={unit / 2} y={box.h + unit / 2} textAnchor="middle" dominantBaseline="middle" style={labelStyle}>
+              x
+            </text>
+            <text x={box.w / 2} y={-unit - 8} textAnchor="middle" style={labelStyle}>
+              {across.toFixed(1)}x
+            </text>
+            <text x={box.w + unit + 8} y={box.h / 2} dominantBaseline="middle" style={labelStyle}>
+              4x
+            </text>
+          </svg>
+        </div>
+      </Module>
+      <Cells
+        p={p}
+        cells={[
+          ['Grid unit', 'x = ¼ of the height'],
+          ['Height', '4x'],
+          ['Width', `${across.toFixed(1)}x`],
+          ['Proportion', `${aspect.toFixed(2)} : 1`],
+        ]}
+      />
+      <Body p={p}>Scale the logo as one piece. Never move its parts or change the space between them.</Body>
+    </Standard>
+  );
+}
+
 /* PAGES-BELOW */
 
 // Scaffolding while pages are added one by one: helpers the later pages use. Removed once all pages are in.
@@ -342,6 +391,7 @@ const pages: PageDef[] = [
   { id: 'cover', title: 'Cover', section: 'Cover', Page: Cover },
   { id: 'contents', title: 'Contents', section: 'Contents', Page: Contents },
   { id: 'logo', title: 'The logo', section: 'Logo', Page: LogoPage },
+  { id: 'construction', title: 'Logo construction', section: 'Logo', Page: Construction },
   /* PAGE-LIST */
 ];
 
