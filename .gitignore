@@ -10,3 +10,4 @@ api/_lib
 # Kept on this laptop only: other people's designs used as references, and a design tool's cache.
 Image reference/
 .impeccable/
+.env*
