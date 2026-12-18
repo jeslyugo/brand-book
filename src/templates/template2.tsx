@@ -563,6 +563,45 @@ function ColoursInUse(p: PageProps) {
   );
 }
 
+function TypographyPage(p: PageProps) {
+  const t = p.tokens;
+  const main = p.colours[0];
+  const faces = [
+    { role: 'Headlines', face: p.fonts.heading, bg: main.hex, fg: main.text },
+    { role: 'Everything people read', face: p.fonts.body, bg: t.colour.tint, fg: t.colour.dark },
+  ];
+  return (
+    <Standard p={p} standfirst="Two typefaces: one for headlines, one for everything people read closely.">
+      <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: t.grid.gutter }}>
+        {faces.map(({ role, face, bg, fg }) => (
+          <Module key={role} p={p} bg={bg} style={{ color: fg, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: t.space.md }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+              <Kicker p={p}>{role}</Kicker>
+              <Caption p={p} colour={fg}>
+                {face.name}
+              </Caption>
+            </div>
+            <div style={{ fontFamily: face.stack, fontWeight: face.weight, fontSize: t.type.display, lineHeight: 0.9, letterSpacing: t.tracking.display }}>Aa</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: t.space.sm }}>
+              <div style={{ fontFamily: face.stack, fontWeight: face.weight, fontSize: t.type.h2, lineHeight: t.lineHeight.tight }}>{face.name}</div>
+              <div style={{ fontFamily: face.stack, fontWeight: face.weight, fontSize: t.type.body, lineHeight: 1.6 }}>
+                ABCDEFGHIJKLMNOPQRSTUVWXYZ
+                <br />
+                abcdefghijklmnopqrstuvwxyz
+                <br />
+                0123456789 &amp; ! ? ( ) @ ₦
+              </div>
+            </div>
+          </Module>
+        ))}
+      </div>
+      <Body p={p}>
+        Headlines are set in {p.fonts.heading.name}. Everything people read closely, from paragraphs to captions and labels, is set in {p.fonts.body.name}.
+      </Body>
+    </Standard>
+  );
+}
+
 /* PAGES-BELOW */
 
 // Scaffolding while pages are added one by one: helpers the later pages use. Removed once all pages are in.
@@ -577,6 +616,7 @@ const pages: PageDef[] = [
   { id: 'misuse', title: 'Wrong ways to use the logo', section: 'Logo', Page: Misuse },
   { id: 'colours', title: 'Colour palette', section: 'Colour', Page: ColoursPage },
   { id: 'colours-in-use', title: 'Colours in use', section: 'Colour', Page: ColoursInUse },
+  { id: 'typography', title: 'Typography', section: 'Type', Page: TypographyPage },
   /* PAGE-LIST */
 ];
 
