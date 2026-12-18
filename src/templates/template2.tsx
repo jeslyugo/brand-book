@@ -515,6 +515,54 @@ function ColoursPage(p: PageProps) {
   );
 }
 
+function ColoursInUse(p: PageProps) {
+  const t = p.tokens;
+  const n = p.colours.length;
+  const rest = n > 2 ? 15 / (n - 2) : 0;
+  const shares = p.colours.map((_, i) => (i === 0 ? 60 : i === 1 ? (n === 2 ? 40 : 25) : rest));
+  // 100 squares, each coloured by its share (largest remainder, so they add up to 100).
+  const counts = shares.map((s) => Math.floor(s));
+  const order = shares.map((s, i) => ({ i, r: s - Math.floor(s) })).sort((a, b) => b.r - a.r);
+  for (let k = 0; counts.reduce((a, b) => a + b, 0) < 100; k++) counts[order[k % n].i]++;
+  const cells = counts.flatMap((count, i) => Array.from({ length: count }, () => p.colours[i]));
+  return (
+    <Standard p={p} standfirst="How much of each colour to use, and which pairs keep text easy to read.">
+      <Module p={p} bg={t.colour.light} style={{ boxShadow: `inset 0 0 0 1px ${t.colour.line}`, display: 'flex', flexDirection: 'column', gap: t.space.sm }}>
+        <Kicker p={p}>Proportions across a page, a post or a slide</Kicker>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(20, minmax(0, 1fr))', gap: t.space.xs / 2 }}>
+          {cells.map((c, i) => (
+            <div key={i} style={{ aspectRatio: '1', background: c.hex, borderRadius: t.space.xs / 2, boxShadow: edge(p, c.hex) }} />
+          ))}
+        </div>
+        <div style={{ display: 'flex', gap: t.space.md }}>
+          {p.colours.map((c, i) => (
+            <Caption key={c.name + i} p={p} colour={t.colour.dark}>
+              {c.name} {Math.round(shares[i])}%
+            </Caption>
+          ))}
+        </div>
+      </Module>
+      <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))`, gap: t.grid.gutter }}>
+        {p.colours.map((c, i) => {
+          const fg = bestText(p, c);
+          return (
+            <Module key={c.name + i} p={p} bg={c.hex} style={{ color: fg.hex, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+              <Headline p={p} size={t.type.headline}>
+                Aa
+              </Headline>
+              <Caption p={p} colour={fg.hex}>
+                {fg.name} on {c.name}
+                <br />
+                Contrast {fg.ratio.toFixed(1)} : 1
+              </Caption>
+            </Module>
+          );
+        })}
+      </div>
+    </Standard>
+  );
+}
+
 /* PAGES-BELOW */
 
 // Scaffolding while pages are added one by one: helpers the later pages use. Removed once all pages are in.
@@ -528,6 +576,7 @@ const pages: PageDef[] = [
   { id: 'clear-space', title: 'Clear space and size', section: 'Logo', Page: ClearSpace },
   { id: 'misuse', title: 'Wrong ways to use the logo', section: 'Logo', Page: Misuse },
   { id: 'colours', title: 'Colour palette', section: 'Colour', Page: ColoursPage },
+  { id: 'colours-in-use', title: 'Colours in use', section: 'Colour', Page: ColoursInUse },
   /* PAGE-LIST */
 ];
 
