@@ -1,0 +1,100 @@
+// The client being worked on. Stage 1 has no saving: it lives in this browser tab
+// (session storage, so a refresh keeps it and closing the tab loses it).
+import { useEffect, useReducer } from 'react';
+import { FONT_PAIRS } from './lib/fontPairs';
+
+export type BrandColour = { id: string; name: string; hex: string; fromLogo: boolean };
+
+/** The client's logo, ready to show: an SVG or PNG as a data URL, plus its width ÷ height. */
+export type Logo = { kind: 'svg' | 'png'; src: string; aspect: number; fileName: string };
+
+export type Client = {
+  id: string;
+  name: string;
+  logo: Logo;
+  logoColours: string[];
+  colours: BrandColour[];
+  pairId: string;
+};
+
+export const MIN_COLOURS = 2;
+export const MAX_COLOURS = 5;
+const DEFAULT_NAMES = ['Primary', 'Secondary', 'Accent', 'Support', 'Neutral'];
+const FALLBACKS = ['#1B1B1B', '#F4F1EA', '#8A8A8A'];
+
+let counter = 0;
+const newId = () => `c${Date.now().toString(36)}${(counter++).toString(36)}`;
+
+/** Up to five suggested colours from the logo, topped up to two if the logo has only one. */
+export function suggestColours(fromLogo: string[]): BrandColour[] {
+  const picked = fromLogo.slice(0, MAX_COLOURS).map((hex, i) => ({ id: newId(), name: DEFAULT_NAMES[i], hex, fromLogo: true }));
+  for (const hex of FALLBACKS) {
+    if (picked.length >= MIN_COLOURS) break;
+    if (!picked.some((c) => c.hex === hex)) picked.push({ id: newId(), name: DEFAULT_NAMES[picked.length], hex, fromLogo: false });
+  }
+  return picked;
+}
+
+export function newClient(name: string, logo: Logo, logoColours: string[]): Client {
+  return { id: newId(), name: name.trim(), logo, logoColours, colours: suggestColours(logoColours), pairId: FONT_PAIRS[0].id };
+}
+
+type Action =
+  | { type: 'start'; client: Client }
+  | { type: 'clear' }
+  | { type: 'setColour'; id: string; patch: Partial<Pick<BrandColour, 'name' | 'hex'>> }
+  | { type: 'addColour' }
+  | { type: 'removeColour'; id: string }
+  | { type: 'resetColours' }
+  | { type: 'setPair'; pairId: string };
+
+function reducer(state: Client | null, action: Action): Client | null {
+  if (action.type === 'start') return action.client;
+  if (action.type === 'clear' || !state) return null;
+  switch (action.type) {
+    case 'setColour':
+      return {
+        ...state,
+        colours: state.colours.map((c) => (c.id === action.id ? { ...c, ...action.patch, fromLogo: action.patch.hex ? false : c.fromLogo } : c)),
+      };
+    case 'addColour': {
+      if (state.colours.length >= MAX_COLOURS) return state;
+      const unused = [...state.logoColours, ...FALLBACKS].find((hex) => !state.colours.some((c) => c.hex === hex)) ?? '#8A8A8A';
+      const name = DEFAULT_NAMES.find((n) => !state.colours.some((c) => c.name === n)) ?? `Colour ${state.colours.length + 1}`;
+      return { ...state, colours: [...state.colours, { id: newId(), name, hex: unused, fromLogo: state.logoColours.includes(unused) }] };
+    }
+    case 'removeColour':
+      if (state.colours.length <= MIN_COLOURS) return state;
+      return { ...state, colours: state.colours.filter((c) => c.id !== action.id) };
+    case 'resetColours':
+      return { ...state, colours: suggestColours(state.logoColours) };
+    case 'setPair':
+      return { ...state, pairId: action.pairId };
+  }
+}
+
+const KEY = 'brandbook.client.v2';
+
+function load(): Client | null {
+  try {
+    const raw = sessionStorage.getItem(KEY);
+    return raw ? (JSON.parse(raw) as Client) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function useClient() {
+  const [client, dispatch] = useReducer(reducer, null, load);
+  useEffect(() => {
+    try {
+      if (client) sessionStorage.setItem(KEY, JSON.stringify(client));
+      else sessionStorage.removeItem(KEY);
+    } catch {
+      // Storage full or blocked: the client still works in memory.
+    }
+  }, [client]);
+  return [client, dispatch] as const;
+}
+
+export type ClientDispatch = ReturnType<typeof useClient>[1];
