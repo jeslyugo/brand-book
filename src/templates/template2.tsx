@@ -589,7 +589,7 @@ function TypographyPage(p: PageProps) {
                 <br />
                 abcdefghijklmnopqrstuvwxyz
                 <br />
-                0123456789 &amp; ! ? ( ) @ ₦
+                0123456789 &amp; ! ? ( ) @
               </div>
             </div>
           </Module>
@@ -598,6 +598,57 @@ function TypographyPage(p: PageProps) {
       <Body p={p}>
         Headlines are set in {p.fonts.heading.name}. Everything people read closely, from paragraphs to captions and labels, is set in {p.fonts.body.name}.
       </Body>
+    </Standard>
+  );
+}
+
+function TypeSizes(p: PageProps) {
+  const t = p.tokens;
+  const h = p.fonts.heading;
+  const b = p.fonts.body;
+  const rows = [
+    { name: 'Display', size: t.type.display, face: h, sample: p.client.name, show: Math.min(t.type.display, t.type.headline * 1.2) },
+    { name: 'Headline', size: t.type.headline, face: h, sample: 'A headline sets the scene', show: t.type.headline * 0.8 },
+    { name: 'Subhead', size: t.type.h2, face: h, sample: 'A subhead breaks it up', show: t.type.h2 },
+    { name: 'Title', size: t.type.h3, face: h, sample: 'A title names a section', show: t.type.h3 },
+    { name: 'Standfirst', size: t.type.standfirst, face: b, sample: 'A standfirst sums up the page in a sentence or two.', show: t.type.standfirst },
+    { name: 'Body', size: t.type.body, face: b, sample: 'Body text carries the detail, at a size that is easy to read.', show: t.type.body },
+    { name: 'Caption', size: t.type.caption, face: b, sample: 'Captions label images and small details.', show: t.type.caption },
+  ];
+  return (
+    <Standard p={p} standfirst="A fixed set of sizes keeps every page, post and slide consistent.">
+      <Module p={p} bg={t.colour.light} style={{ flex: 1, boxShadow: `inset 0 0 0 1px ${t.colour.line}`, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+        {rows.map((r, i) => (
+          <div
+            key={r.name}
+            style={{ display: 'grid', gridTemplateColumns: '72px minmax(0, 1fr)', alignItems: 'baseline', gap: t.space.md, paddingTop: i === 0 ? 0 : t.space.xs, borderTop: i === 0 ? undefined : `1px solid ${t.colour.line}` }}
+          >
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              <span style={{ fontFamily: h.stack, fontWeight: h.weight, fontSize: t.type.h3, lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{Math.round(r.size * 0.75)}</span>
+              <Caption p={p}>
+                pt · {r.name}
+              </Caption>
+            </div>
+            <div
+              style={{
+                fontFamily: r.face.stack,
+                fontWeight: r.face.weight,
+                fontSize: r.show,
+                lineHeight: r.face === h ? t.lineHeight.tight : t.lineHeight.snug,
+                letterSpacing: r.face === h ? t.tracking.display : undefined,
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+              }}
+            >
+              {r.sample}
+            </div>
+          </div>
+        ))}
+      </Module>
+      <Caption p={p}>
+        Headings in {h.name}, text in {b.name}. Sizes in points for print; on screen, use the same steps in pixels.
+      </Caption>
     </Standard>
   );
 }
@@ -617,6 +668,7 @@ const pages: PageDef[] = [
   { id: 'colours', title: 'Colour palette', section: 'Colour', Page: ColoursPage },
   { id: 'colours-in-use', title: 'Colours in use', section: 'Colour', Page: ColoursInUse },
   { id: 'typography', title: 'Typography', section: 'Type', Page: TypographyPage },
+  { id: 'type-sizes', title: 'Type sizes', section: 'Type', Page: TypeSizes },
   /* PAGE-LIST */
 ];
 
