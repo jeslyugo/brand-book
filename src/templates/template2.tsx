@@ -301,6 +301,38 @@ function Contents(p: PageProps) {
   );
 }
 
+function LogoPage(p: PageProps) {
+  const t = p.tokens;
+  const main = p.colours[0];
+  const big = fit(p.client.logo.aspect, 380, 240);
+  const small = fit(p.client.logo.aspect, 130, 64);
+  const variants = [
+    { bg: t.colour.dark, label: 'On dark' },
+    { bg: main.hex, label: `On ${main.name}` },
+  ];
+  return (
+    <Standard p={p} standfirst="The logo is the brand's signature. Use the supplied files exactly as they are.">
+      <Module p={p} style={{ flex: 3, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <Logo p={p} w={big.w} h={big.h} />
+        <Caption p={p} style={{ position: 'absolute', left: t.space.md, bottom: t.space.md }}>
+          Full colour, on a light ground
+        </Caption>
+      </Module>
+      <div style={{ flex: 2, minHeight: 0, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: t.grid.gutter }}>
+        {variants.map((v) => (
+          <Module key={v.label} p={p} bg={v.bg} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <Logo p={p} w={small.w} h={small.h} filter={monoFilter(p, v.bg)} />
+            <Caption p={p} colour={textOn(v.bg, t.colour.light, t.colour.dark).colour} style={{ position: 'absolute', left: t.space.md, bottom: t.space.md }}>
+              {v.label}: one colour
+            </Caption>
+          </Module>
+        ))}
+      </div>
+      <Body p={p}>On a colour, use the logo in one colour: white or black, whichever is easier to see. Never redraw, recolour, stretch or rotate it.</Body>
+    </Standard>
+  );
+}
+
 /* PAGES-BELOW */
 
 // Scaffolding while pages are added one by one: helpers the later pages use. Removed once all pages are in.
@@ -309,6 +341,7 @@ void [rgbLabel, monoFilter, bestText, Body, Standard, Cells, Cross];
 const pages: PageDef[] = [
   { id: 'cover', title: 'Cover', section: 'Cover', Page: Cover },
   { id: 'contents', title: 'Contents', section: 'Contents', Page: Contents },
+  { id: 'logo', title: 'The logo', section: 'Logo', Page: LogoPage },
   /* PAGE-LIST */
 ];
 
