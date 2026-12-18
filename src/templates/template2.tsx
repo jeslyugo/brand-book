@@ -763,8 +763,6 @@ function BackCover(p: PageProps) {
   );
 }
 
-/* PAGES-BELOW */
-
 const pages: PageDef[] = [
   { id: 'cover', title: 'Cover', section: 'Cover', Page: Cover },
   { id: 'contents', title: 'Contents', section: 'Contents', Page: Contents },
@@ -779,7 +777,6 @@ const pages: PageDef[] = [
   { id: 'business-card', title: 'Business card', section: 'In use', Page: BusinessCard },
   { id: 'social-post', title: 'Social post', section: 'In use', Page: SocialPost },
   { id: 'back-cover', title: 'Back cover', section: 'Back cover', Page: BackCover },
-  /* PAGE-LIST */
 ];
 
 export const template2: Template = { id: 'template-2', name: 'Template 2', tokens, pages };
