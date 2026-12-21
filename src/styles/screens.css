@@ -636,6 +636,78 @@
   color: var(--accent-ink);
 }
 
+/* Download: a button that opens a menu of PDF or PNG pages. */
+.download-menu {
+  position: relative;
+}
+.download-chevron {
+  margin-left: -4px;
+  transition: transform 150ms var(--ease);
+}
+.download-chevron[data-open] {
+  transform: rotate(180deg);
+}
+.download-list {
+  position: absolute;
+  top: calc(100% + var(--s-2));
+  right: 0;
+  z-index: 20;
+  min-width: 300px;
+  padding: var(--s-2);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.download-list[data-side='left'] {
+  right: auto;
+  left: 0;
+}
+.download-item {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  width: 100%;
+  padding: var(--s-3);
+  border: 0;
+  border-radius: calc(var(--r-md) - var(--s-2));
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.download-item:hover,
+.download-item:focus-visible {
+  background: var(--surface-sunken);
+  outline: none;
+}
+.download-item svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.download-item-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.download-item-label {
+  font-weight: 600;
+}
+@media (max-width: 640px) {
+  .download-menu,
+  .download-menu > .btn {
+    width: 100%;
+  }
+  .download-list {
+    left: 0;
+    right: 0;
+  }
+}
+
 /* Added pages (Add a page, the Page tile) */
 .page-row-added {
   flex: none;

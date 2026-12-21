@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, Check, ChevronLeft, Images, LayoutGrid, X, ChevronRight, Download, LoaderCircle, Pipette, Plus, RotateCcw, Trash2, TriangleAlert } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, ChevronLeft, Images, LayoutGrid, X, ChevronRight, Pipette, Plus, RotateCcw, Trash2, TriangleAlert } from 'lucide-react';
 import { normaliseHex } from '../lib/colour';
 import { FONT_PAIRS, findPair } from '../lib/fontPairs';
 import { MAX_COLOURS, MIN_COLOURS, type BrandColour, type Client, type ClientDispatch } from '../state';
@@ -7,6 +7,7 @@ import { TEMPLATES, findTemplate } from '../templates';
 import type { ResolvedColour } from '../templates/types';
 import { PageFrame } from '../editor/PageFrame';
 import { LogoAssets } from '../editor/LogoAssets';
+import { DownloadMenu, type DownloadFormat } from '../editor/DownloadMenu';
 import { useSaveState } from '../brands';
 import { composeBook, insertAfter, type BookPage } from '../templates/compose';
 import { LAYOUTS, MAX_ADDED_PAGES, starterFields } from '../templates/layouts';
@@ -22,7 +23,7 @@ type ControlTab = (typeof CONTROL_TABS)[number]['id'] | 'page';
 /** Vercel refuses requests over 4.5 MB (src/pdf/handler.ts). */
 const MAX_PDF_REQUEST = 4_400_000;
 const PDF_TIMEOUT_MS = 60_000;
-type PdfState = { kind: 'idle' } | { kind: 'making' } | { kind: 'error'; message: string };
+type PdfState = { kind: 'idle' } | { kind: 'making'; format: DownloadFormat } | { kind: 'error'; message: string };
 
 export function Editor({ client, dispatch }: { client: Client; dispatch: ClientDispatch }) {
   const [pageIndex, setPageIndex] = useState(0);
@@ -87,29 +88,31 @@ export function Editor({ client, dispatch }: { client: Client; dispatch: ClientD
   }
   const contents = pages.map((pg, i) => ({ title: pg.title, section: pg.section, number: i + 1 }));
 
-  async function downloadPdf() {
-    const body = JSON.stringify({ client });
+  async function download(format: DownloadFormat) {
+    const what = format === 'pdf' ? 'the PDF' : 'the PNG pages';
+    const body = JSON.stringify({ client, format });
     if (body.length > MAX_PDF_REQUEST) {
-      setPdf({ kind: 'error', message: 'This logo file is too large for the PDF. Upload a smaller SVG or PNG (under 3 MB).' });
+      setPdf({ kind: 'error', message: `This logo file is too large for ${what}. Upload a smaller SVG or PNG (under 3 MB).` });
       return;
     }
-    setPdf({ kind: 'making' });
+    setPdf({ kind: 'making', format });
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), PDF_TIMEOUT_MS);
     try {
       const res = await fetch('/api/pdf', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, signal: abort.signal });
-      if (!res.ok || res.headers.get('Content-Type') !== 'application/pdf') throw new Error(`PDF ${res.status}`);
+      const type = format === 'pdf' ? 'application/pdf' : 'application/zip';
+      if (!res.ok || res.headers.get('Content-Type') !== type) throw new Error(`Download ${res.status}`);
       const url = URL.createObjectURL(await res.blob());
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${fileSlug(client.name)}-brand-book.pdf`;
+      a.download = `${fileSlug(client.name)}-brand-book${format === 'pdf' ? '.pdf' : '-png.zip'}`;
       document.body.append(a);
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
       setPdf({ kind: 'idle' });
     } catch {
-      setPdf({ kind: 'error', message: "We couldn't make the PDF. Try again; your answers are kept." });
+      setPdf({ kind: 'error', message: `We couldn't make ${what}. Try again; your answers are kept.` });
     } finally {
       clearTimeout(timer);
     }
@@ -160,13 +163,19 @@ export function Editor({ client, dispatch }: { client: Client; dispatch: ClientD
             <Images aria-hidden="true" />
             Logo assets
           </button>
-          <button className="btn btn-accent btn-lg" onClick={downloadPdf} disabled={pdf.kind === 'making'} aria-describedby="pdf-status">
-            {pdf.kind === 'making' ? <LoaderCircle className="spin" aria-hidden="true" /> : <Download aria-hidden="true" />}
-            {pdf.kind === 'making' ? 'Making your brand book…' : 'Download PDF'}
+          <button
+            className="btn btn-secondary"
+            onClick={() => addDialog.current?.showModal()}
+            disabled={!canAdd}
+            title={canAdd ? undefined : `A book can have up to ${MAX_ADDED_PAGES} added pages`}
+          >
+            <Plus aria-hidden="true" />
+            Add a page
           </button>
+          <DownloadMenu making={pdf.kind === 'making' ? pdf.format : null} onPick={download} describedBy="pdf-status" />
         </div>
         <p id="pdf-status" className={pdf.kind === 'error' ? 'pdf-status pdf-status-error' : 'pdf-status'} role="status">
-          {pdf.kind === 'making' ? 'About 10 seconds. Keep this tab open.' : pdf.kind === 'error' ? pdf.message : ''}
+          {pdf.kind === 'making' ? (pdf.format === 'pdf' ? 'About 10 seconds. Keep this tab open.' : 'About 15 seconds. Keep this tab open.') : pdf.kind === 'error' ? pdf.message : ''}
         </p>
       </header>
 

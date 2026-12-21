@@ -2,13 +2,15 @@
 // headless Chrome with their fonts inside, saved as one PDF with the text kept as text.
 // Runs as a Vercel function (api/pdf.js) and, on a laptop, through the dev server (vite.config.ts).
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import type { Browser } from 'puppeteer-core';
+import type { Browser, Page } from 'puppeteer-core';
+import { Zip, ZipPassThrough } from 'fflate';
 import { isHex } from '../lib/colour';
 import { FONT_PAIRS, findPair } from '../lib/fontPairs';
 import type { AddedPage, Client } from '../state';
 import { MAX_ADDED_PAGES, findLayout } from '../templates/layouts';
 import { TEMPLATES, findTemplate } from '../templates';
 import { renderBookHtml } from './renderBook';
+import { composeBook } from '../templates/compose';
 
 /** Vercel refuses bodies over 4.5 MB, so the app checks this before it sends. */
 export const MAX_BODY_BYTES = 4_400_000;
@@ -81,10 +83,12 @@ async function launch(): Promise<Browser> {
 }
 
 /**
- * Renders the PDF. `fontOrigin` is only for the dev server, where font files are served
+ * Opens the book in headless Chrome, checks every font loaded, then hands the page to
+ * `use`. The PDF and the PNG pages both come from here, so both refuse to fall back to
+ * another font. `fontOrigin` is only for the dev server, where font files are served
  * from it; in the built function the fonts are inside the page and nothing is fetched.
  */
-export async function makePdf(client: Client, fontOrigin?: string): Promise<Uint8Array> {
+async function withBook<T>(client: Client, fontOrigin: string | undefined, scale: number, use: (page: Page) => Promise<T>): Promise<T> {
   const { width, height } = findTemplate(client.templateId).tokens.page;
   const html = renderBookHtml(client, fontOrigin);
   const browser = await launch();
@@ -98,23 +102,80 @@ export async function makePdf(client: Client, fontOrigin?: string): Promise<Uint
       if (allowed) void req.continue();
       else void req.abort();
     });
-    await page.setViewport({ width, height });
+    await page.setViewport({ width, height, deviceScaleFactor: scale });
     // Dev only: put the page on the dev server's origin, so its font files load as same-origin.
     if (fontOrigin) await page.goto(fontOrigin, { waitUntil: 'load', timeout: 10_000 });
     await page.setContent(html, { waitUntil: 'load', timeout: 20_000 });
     await page.evaluateHandle('document.fonts.ready');
-
-    // Never ship a PDF that fell back to another font.
+    // Never ship a file that fell back to another font.
     const pair = findPair(client.pairId);
     const missing = (await page.evaluate(
       `(${JSON.stringify([pair.heading, pair.body])}).filter(f => !document.fonts.check(f.weight + ' 16px "' + f.family + '"', 'Aa')).map(f => f.family)`,
     )) as string[];
     if (missing.length) throw new Error(`Fonts not loaded: ${missing.join(', ')}`);
-
-    return await page.pdf({ width: `${width}px`, height: `${height}px`, printBackground: true, preferCSSPageSize: true, timeout: 30_000 });
+    return await use(page);
   } finally {
     await browser.close();
   }
+}
+
+/** The brand book as one PDF. */
+export async function makePdf(client: Client, fontOrigin?: string): Promise<Uint8Array> {
+  const { width, height } = findTemplate(client.templateId).tokens.page;
+  return withBook(client, fontOrigin, 1, (page) =>
+    page.pdf({ width: `${width}px`, height: `${height}px`, printBackground: true, preferCSSPageSize: true, timeout: 30_000 }),
+  );
+}
+
+/** PNG pages are made at twice the page's size, so they stay sharp on high-density screens. */
+export const PNG_SCALE = 2;
+
+/**
+ * The brand book as PNG pages in a zip, one file per page, named in page order.
+ * `onStart` runs once the fonts have loaded, before the first byte; `onChunk` gets the
+ * zip as it is made, so a long book streams out instead of being held in memory.
+ */
+export async function makePngZip(
+  client: Client,
+  fontOrigin: string | undefined,
+  onStart: () => void,
+  onChunk: (chunk: Uint8Array) => void,
+): Promise<void> {
+  const slug = fileSlug(client.name);
+  await withBook(client, fontOrigin, PNG_SCALE, async (page) => {
+    const sheets = await page.$$('.pdf-page');
+    const titles = composeBook(findTemplate(client.templateId), client).map((b) => b.title);
+    onStart();
+    await new Promise<void>((resolve, reject) => {
+      const zip = new Zip((err, data, final) => {
+        if (err) return reject(err);
+        onChunk(data);
+        if (final) resolve();
+      });
+      (async () => {
+        for (let i = 0; i < sheets.length; i++) {
+          const png = await sheets[i].screenshot({ type: 'png' });
+          // PNGs are already compressed, so they are stored as they are.
+          const file = new ZipPassThrough(`${slug}-brand-book/${String(i + 1).padStart(2, '0')}-${fileSlug(titles[i] ?? 'page')}.png`);
+          zip.add(file);
+          file.push(png, true);
+        }
+        zip.end();
+      })().catch(reject);
+    });
+  });
+}
+
+/** "Àdùn Juice Co." → "adun-juice-co", for file names. */
+export function fileSlug(text: string): string {
+  return (
+    text
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || 'brand'
+  );
 }
 
 async function readJson(req: IncomingMessage & { body?: unknown }): Promise<unknown> {
@@ -137,11 +198,17 @@ export async function handlePdf(req: IncomingMessage, res: ServerResponse, fontO
   };
   if (req.method !== 'POST') return fail(405, 'Use POST');
   let client: Client;
+  let format: 'pdf' | 'png';
   try {
-    client = readClient(await readJson(req));
+    const body = await readJson(req);
+    client = readClient(body);
+    const asked = (body as { format?: unknown }).format;
+    if (asked !== undefined && asked !== 'pdf' && asked !== 'png') throw new PdfInputError('Format');
+    format = asked === 'png' ? 'png' : 'pdf';
   } catch {
     return fail(400, 'That brand book could not be read.');
   }
+  if (format === 'png') return sendPngs(res, client, fontOrigin, fail);
   try {
     const pdf = await makePdf(client, fontOrigin);
     res.statusCode = 200;
@@ -152,6 +219,30 @@ export async function handlePdf(req: IncomingMessage, res: ServerResponse, fontO
   } catch (err) {
     console.error('PDF failed', err);
     fail(500, 'The PDF could not be made.');
+  }
+}
+
+/** Streams the PNG zip; once bytes have gone out, a failure can only cut the download short. */
+async function sendPngs(res: ServerResponse, client: Client, fontOrigin: string | undefined, fail: (status: number, message: string) => void) {
+  let started = false;
+  try {
+    await makePngZip(
+      client,
+      fontOrigin,
+      () => {
+        started = true;
+        res.statusCode = 200;
+        res.setHeader('Content-Type', 'application/zip');
+        res.setHeader('Content-Disposition', `attachment; filename="${fileSlug(client.name)}-brand-book-png.zip"`);
+        res.setHeader('Cache-Control', 'no-store');
+      },
+      (chunk) => res.write(Buffer.from(chunk)),
+    );
+    res.end();
+  } catch (err) {
+    console.error('PNG pages failed', err);
+    if (started) res.destroy(err as Error);
+    else fail(500, 'The PNG pages could not be made.');
   }
 }
 

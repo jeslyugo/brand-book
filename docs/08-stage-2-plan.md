@@ -59,6 +59,8 @@ Stage 2 is built on the `stage-2` branch. That branch starts from `agent/my-bran
   - Black and white keep the logo's white details cut out (`src/lib/logoVersions.tsx`), on screen and in the PDF.
   - The icon is the logo's symbol when it sits apart from the name; otherwise it is the whole logo in a square.
 
+- **Download menu:** the Download button opens a menu: PDF, or PNG pages (a zip with one PNG per page, at twice the page size, made on the server from the same pages as the PDF and streamed out). "Add a page" is also in the editor header.
+
 **Done when:**
 - Adding a ready-made layout gives a page in the template's look, with the next page number, and it appears in the contents.
 - Opening the logo assets shows full colour, black, white and icon versions, with white details still cut out.
