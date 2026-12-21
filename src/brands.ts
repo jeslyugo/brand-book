@@ -12,7 +12,7 @@ type Row = {
   id: string;
   name: string;
   logo: Client['logo'];
-  brand: Pick<Client, 'logoColours' | 'colours' | 'pairId' | 'templateId'>;
+  brand: Pick<Client, 'logoColours' | 'colours' | 'pairId' | 'templateId' | 'added' | 'order'>;
   updated_at: string;
 };
 
@@ -21,7 +21,7 @@ const toRow = (c: Client, userId: string) => ({
   user_id: userId,
   name: c.name,
   logo: c.logo,
-  brand: { logoColours: c.logoColours, colours: c.colours, pairId: c.pairId, templateId: c.templateId },
+  brand: { logoColours: c.logoColours, colours: c.colours, pairId: c.pairId, templateId: c.templateId, added: c.added, order: c.order },
 });
 
 const fromRow = (r: Row): Client => ({
@@ -32,6 +32,8 @@ const fromRow = (r: Row): Client => ({
   colours: r.brand.colours ?? [],
   pairId: r.brand.pairId,
   templateId: r.brand.templateId,
+  added: r.brand.added,
+  order: r.brand.order,
   updatedAt: Date.parse(r.updated_at),
 });
 

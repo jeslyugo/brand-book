@@ -64,7 +64,7 @@ function Workspace({ email, imported }: { email: string; imported: number }) {
 
   if (client) return <Editor key={client.id} client={client} dispatch={dispatch} />;
   if (loadError) return <Notice text="We couldn't load your brands. Check your connection and reload the page." />;
-  if (brands === null) return null;
+  if (brands === null) return <Notice text="Loading your brands…" quiet />;
   if (creating || brands.length === 0)
     return <NewClient dispatch={dispatch} onBack={brands.length > 0 ? () => setCreating(false) : undefined} onSignOut={brands.length === 0 ? signOut : undefined} />;
   return (
@@ -86,14 +86,14 @@ function Workspace({ email, imported }: { email: string; imported: number }) {
   );
 }
 
-function Notice({ text }: { text: string }) {
+function Notice({ text, quiet }: { text: string; quiet?: boolean }) {
   return (
     <div className="start">
       <header className="topbar">
         <span className="wordmark">Brand Book</span>
       </header>
       <div className="start-card card">
-        <p className="body-lg" role="alert" style={{ margin: 0 }}>
+        <p className={quiet ? 'body-lg muted' : 'body-lg'} role={quiet ? 'status' : 'alert'} style={{ margin: 0 }}>
           {text}
         </p>
       </div>

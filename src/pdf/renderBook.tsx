@@ -4,6 +4,7 @@ import type { Client } from '../state';
 import { resolveColours } from '../templates/resolve';
 import { findTemplate } from '../templates';
 import { FONT_CSS } from './fontCss';
+import { composeBook } from '../templates/compose';
 
 /** One HTML document holding every page of the book at its real size, with its fonts inside. */
 export function renderBookHtml(client: Client, baseHref?: string) {
@@ -11,13 +12,13 @@ export function renderBookHtml(client: Client, baseHref?: string) {
   const t = template.tokens;
   const fonts = findPair(client.pairId);
   const colours = resolveColours(client.colours, t);
-  const pages = template.pages;
+  const pages = composeBook(template, client);
   const contents = pages.map((pg, i) => ({ title: pg.title, section: pg.section, number: i + 1 }));
 
   const body = renderToStaticMarkup(
     <>
-      {pages.map(({ id, title, section, Page }, i) => (
-        <div className="pdf-page" key={id}>
+      {pages.map(({ key, title, section, Page, fields }, i) => (
+        <div className="pdf-page" key={key}>
           <Page
             client={client}
             tokens={t}
@@ -28,6 +29,7 @@ export function renderBookHtml(client: Client, baseHref?: string) {
             title={title}
             section={section}
             contents={contents}
+            fields={fields}
           />
         </div>
       ))}

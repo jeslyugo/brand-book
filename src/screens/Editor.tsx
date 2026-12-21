@@ -1,12 +1,15 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Check, ChevronLeft, LayoutGrid, ChevronRight, Download, LoaderCircle, Pipette, Plus, RotateCcw, Trash2, TriangleAlert } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, ChevronLeft, Images, LayoutGrid, X, ChevronRight, Download, LoaderCircle, Pipette, Plus, RotateCcw, Trash2, TriangleAlert } from 'lucide-react';
 import { normaliseHex } from '../lib/colour';
 import { FONT_PAIRS, findPair } from '../lib/fontPairs';
 import { MAX_COLOURS, MIN_COLOURS, type BrandColour, type Client, type ClientDispatch } from '../state';
 import { TEMPLATES, findTemplate } from '../templates';
 import type { ResolvedColour } from '../templates/types';
 import { PageFrame } from '../editor/PageFrame';
+import { LogoAssets } from '../editor/LogoAssets';
 import { useSaveState } from '../brands';
+import { composeBook, insertAfter, type BookPage } from '../templates/compose';
+import { LAYOUTS, MAX_ADDED_PAGES, starterFields } from '../templates/layouts';
 import { resolveColours } from '../templates/resolve';
 
 const READABLE = 4.5;
@@ -15,7 +18,7 @@ const CONTROL_TABS = [
   { id: 'fonts', label: 'Fonts' },
   { id: 'readability', label: 'Readability' },
 ] as const;
-type ControlTab = (typeof CONTROL_TABS)[number]['id'];
+type ControlTab = (typeof CONTROL_TABS)[number]['id'] | 'page';
 /** Vercel refuses requests over 4.5 MB (src/pdf/handler.ts). */
 const MAX_PDF_REQUEST = 4_400_000;
 const PDF_TIMEOUT_MS = 60_000;
@@ -36,9 +39,51 @@ export function Editor({ client, dispatch }: { client: Client; dispatch: ClientD
   const colours: ResolvedColour[] = useMemo(() => resolveColours(client.colours, t), [client.colours, t]);
 
   const selected = client.colours.find((c) => c.id === selectedId) ?? client.colours[0];
-  const pages = template.pages;
+  const pages = useMemo(() => composeBook(template, client), [template, client]);
   const current = pages[Math.min(pageIndex, pages.length - 1)];
   const CurrentPage = current.Page;
+  const addDialog = useRef<HTMLDialogElement>(null);
+  const assetsDialog = useRef<HTMLDialogElement>(null);
+  const addedCount = client.added?.length ?? 0;
+  const canAdd = addedCount < MAX_ADDED_PAGES;
+  // The Page tab only exists while an added page is open.
+  const tabs = current.added ? [{ id: 'page' as const, label: 'Page' }, ...CONTROL_TABS] : CONTROL_TABS;
+  const activeTab: ControlTab = tab === 'page' && !current.added ? 'colours' : tab;
+  // Opening an added page shows its words first (on tablet and phone, where controls are tabs).
+  const isAdded = Boolean(current.added);
+  useEffect(() => {
+    if (isAdded) setTab('page');
+  }, [current.key, isAdded]);
+
+  function addPage(layoutId: string) {
+    const spec = LAYOUTS.find((l) => l.id === layoutId);
+    if (!spec || !canAdd) return;
+    const uid = crypto.randomUUID();
+    const order = insertAfter(pages, current.key, uid);
+    dispatch({ type: 'addPage', page: { uid, layoutId, fields: starterFields(spec, client) }, order });
+    setPageIndex(order.indexOf(uid));
+    setTab('page');
+    if (controlsRef.current) controlsRef.current.scrollTop = 0;
+    addDialog.current?.close();
+  }
+
+  function movePage(by: -1 | 1) {
+    const keys = pages.map((p) => p.key);
+    const from = keys.indexOf(current.key);
+    const to = from + by;
+    // Added pages stay between the cover and the back cover.
+    if (to < 1 || to > keys.length - 2) return;
+    [keys[from], keys[to]] = [keys[to], keys[from]];
+    dispatch({ type: 'setOrder', order: keys });
+    setPageIndex(to);
+  }
+
+  function removePage(uid: string) {
+    const at = pages.findIndex((p) => p.key === uid);
+    dispatch({ type: 'removePage', uid });
+    setPageIndex(Math.max(0, at - 1));
+    setTab('colours');
+  }
   const contents = pages.map((pg, i) => ({ title: pg.title, section: pg.section, number: i + 1 }));
 
   async function downloadPdf() {
@@ -104,6 +149,10 @@ export function Editor({ client, dispatch }: { client: Client; dispatch: ClientD
             <LayoutGrid aria-hidden="true" />
             All brands
           </button>
+          <button className="btn btn-secondary" onClick={() => assetsDialog.current?.showModal()}>
+            <Images aria-hidden="true" />
+            Logo files
+          </button>
           <button className="btn btn-accent btn-lg" onClick={downloadPdf} disabled={pdf.kind === 'making'} aria-describedby="pdf-status">
             {pdf.kind === 'making' ? <LoaderCircle className="spin" aria-hidden="true" /> : <Download aria-hidden="true" />}
             {pdf.kind === 'making' ? 'Making your brand book…' : 'Download PDF'}
@@ -122,14 +171,24 @@ export function Editor({ client, dispatch }: { client: Client; dispatch: ClientD
           </div>
           <ol className="pages-list">
             {pages.map((pg, i) => (
-              <li key={pg.id}>
+              <li key={pg.key}>
                 <button className="page-row" aria-current={i === pageIndex ? 'page' : undefined} onClick={() => setPageIndex(i)}>
                   <span className="mono page-row-n">{String(i + 1).padStart(2, '0')}</span>
                   <span className="page-row-title">{pg.title}</span>
+                  {pg.added && <span className="page-row-added" aria-label="Added page" title="Added page" />}
                 </button>
               </li>
             ))}
           </ol>
+          <button
+            className="btn btn-secondary btn-sm add-page-btn"
+            onClick={() => addDialog.current?.showModal()}
+            disabled={!canAdd}
+            title={canAdd ? undefined : `A book can have up to ${MAX_ADDED_PAGES} added pages`}
+          >
+            <Plus aria-hidden="true" />
+            Add a page
+          </button>
         </nav>
 
         <section className="book card" aria-label="Brand book preview">
@@ -146,6 +205,7 @@ export function Editor({ client, dispatch }: { client: Client; dispatch: ClientD
               title={current.title}
               section={current.section}
               contents={contents}
+              fields={current.fields}
             />
           </PageFrame>
           </div>
@@ -163,7 +223,7 @@ export function Editor({ client, dispatch }: { client: Client; dispatch: ClientD
           </div>
           <ol className="page-strip" ref={stripRef} aria-label="Pages">
             {pages.map((pg, i) => (
-              <li key={pg.id}>
+              <li key={pg.key}>
                 <button
                   className="page-chip mono"
                   aria-label={`${i + 1}: ${pg.title}`}
@@ -175,13 +235,18 @@ export function Editor({ client, dispatch }: { client: Client; dispatch: ClientD
                 </button>
               </li>
             ))}
+            <li>
+              <button className="page-chip page-chip-add" aria-label="Add a page" title="Add a page" disabled={!canAdd} onClick={() => addDialog.current?.showModal()}>
+                <Plus aria-hidden="true" />
+              </button>
+            </li>
           </ol>
         </section>
 
         <aside className="controls" aria-label="Colours and fonts" ref={controlsRef}>
           <div className="control-tabs seg" role="group" aria-label="Show controls">
-            {CONTROL_TABS.map((c) => (
-              <button key={c.id} aria-pressed={tab === c.id} aria-controls={`ctl-${c.id}`} onClick={() => {
+            {tabs.map((c) => (
+              <button key={c.id} aria-pressed={activeTab === c.id} aria-controls={`ctl-${c.id}`} onClick={() => {
                   setTab(c.id);
                   if (controlsRef.current) controlsRef.current.scrollTop = 0;
                 }}>
@@ -189,18 +254,152 @@ export function Editor({ client, dispatch }: { client: Client; dispatch: ClientD
               </button>
             ))}
           </div>
-          <div className="ctl" id="ctl-colours" data-active={tab === 'colours' || undefined}>
+          {current.added && (
+            <div className="ctl" id="ctl-page" data-active={activeTab === 'page' || undefined}>
+              <PageTile
+                key={current.key}
+                page={current}
+                dispatch={dispatch}
+                canUp={pageIndex > 1}
+                canDown={pageIndex < pages.length - 2}
+                onMove={movePage}
+                onRemove={removePage}
+              />
+            </div>
+          )}
+          <div className="ctl" id="ctl-colours" data-active={activeTab === 'colours' || undefined}>
             <ColoursTile client={client} dispatch={dispatch} selected={selected} onSelect={setSelectedId} />
           </div>
-          <div className="ctl" id="ctl-fonts" data-active={tab === 'fonts' || undefined}>
+          <div className="ctl" id="ctl-fonts" data-active={activeTab === 'fonts' || undefined}>
             <FontsTile pairId={client.pairId} dispatch={dispatch} />
           </div>
-          <div className="ctl" id="ctl-readability" data-active={tab === 'readability' || undefined}>
+          <div className="ctl" id="ctl-readability" data-active={activeTab === 'readability' || undefined}>
             <ReadabilityTile colours={colours} light={t.colour.light} />
           </div>
         </aside>
       </div>
+
+      <LogoAssets ref={assetsDialog} client={client} />
+
+      <dialog className="sheet" ref={addDialog} aria-labelledby="add-page-heading" onClick={(e) => e.target === addDialog.current && addDialog.current?.close()}>
+        <div className="sheet-body">
+          <div className="sheet-head">
+            <div className="tile-stat">
+              <span className="eyebrow">After page {String(pageIndex + 1).padStart(2, '0')}</span>
+              <h2 className="h2" id="add-page-heading">
+                Add a page
+              </h2>
+            </div>
+            <button className="icon-btn" aria-label="Close" onClick={() => addDialog.current?.close()}>
+              <X />
+            </button>
+          </div>
+          <p className="small muted" style={{ margin: 0 }}>
+            Each page takes on {template.name}'s look. You can change its words after.
+          </p>
+          <ul className="layout-list">
+            {LAYOUTS.map((l) => (
+              <li key={l.id}>
+                <button className="layout-option" onClick={() => addPage(l.id)}>
+                  <span className="h3">{l.name}</span>
+                  <span className="small muted">{l.description}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </dialog>
     </div>
+  );
+}
+
+/** The words of an added page, and moving or removing it. */
+function PageTile({
+  page,
+  dispatch,
+  canUp,
+  canDown,
+  onMove,
+  onRemove,
+}: {
+  page: BookPage;
+  dispatch: ClientDispatch;
+  canUp: boolean;
+  canDown: boolean;
+  onMove: (by: -1 | 1) => void;
+  onRemove: (uid: string) => void;
+}) {
+  const [confirming, setConfirming] = useState(false);
+  const base = useId();
+  if (!page.added) return null;
+  const { page: added, spec } = page.added;
+  return (
+    <section className="tile" aria-labelledby={`${base}-h`}>
+      <div className="tile-head">
+        <div className="tile-stat" style={{ minWidth: 0 }}>
+          <span className="eyebrow" id={`${base}-h`}>
+            Page · {spec.name}
+          </span>
+          <span className="h3">{page.title}</span>
+        </div>
+        <div className="page-move">
+          <button className="icon-btn" aria-label="Move page up" disabled={!canUp} onClick={() => onMove(-1)}>
+            <ArrowUp />
+          </button>
+          <button className="icon-btn" aria-label="Move page down" disabled={!canDown} onClick={() => onMove(1)}>
+            <ArrowDown />
+          </button>
+        </div>
+      </div>
+      {spec.fields.map((f) => {
+        const id = `${base}-${f.key}`;
+        const value = added.fields[f.key] ?? '';
+        const set = (v: string) => dispatch({ type: 'setPageField', uid: added.uid, key: f.key, value: v });
+        return (
+          <div className="field" key={f.key}>
+            <label className="field-label" htmlFor={id}>
+              {f.label}
+            </label>
+            {f.kind === 'line' ? (
+              <input id={id} className="input" value={value} maxLength={f.max} onChange={(e) => set(e.target.value)} />
+            ) : (
+              <textarea
+                id={id}
+                className="input textarea"
+                value={value}
+                maxLength={f.max}
+                rows={f.kind === 'list' ? 4 : f.max > 400 ? 8 : 3}
+                aria-describedby={f.hint ? `${id}-hint` : undefined}
+                onChange={(e) => set(e.target.value)}
+              />
+            )}
+            {f.hint && (
+              <span id={`${id}-hint`} className="small muted">
+                {f.hint}
+              </span>
+            )}
+          </div>
+        );
+      })}
+      {confirming ? (
+        <div className="brand-meta brand-confirm" role="alert">
+          <span className="small">Remove this page? Its words go too.</span>
+          <span className="brand-confirm-actions">
+            <button className="btn btn-ghost btn-sm" onClick={() => setConfirming(false)}>
+              Cancel
+            </button>
+            <button className="btn btn-danger btn-sm" onClick={() => onRemove(added.uid)}>
+              Remove
+            </button>
+          </span>
+        </div>
+      ) : (
+        <button className="btn btn-danger btn-sm" style={{ alignSelf: 'flex-start' }} onClick={() => setConfirming(true)}>
+          <Trash2 aria-hidden="true" />
+          Remove page
+        </button>
+      )}
+    </section>
   );
 }
 

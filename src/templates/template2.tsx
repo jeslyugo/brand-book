@@ -9,6 +9,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { contrast, rgbLabel, textOn } from '../lib/colour';
 import type { PageDef, PageProps, ResolvedColour, Template, TemplateTokens } from './types';
+import { fieldText, findLayout, lines, paragraphs, splitItem } from './layouts';
 
 const tokens: TemplateTokens = {
   page: { width: 1123, height: 794 }, // A4 landscape at 96 dpi
@@ -767,6 +768,134 @@ function BackCover(p: PageProps) {
   );
 }
 
+/* ---------- Ready-made layouts (src/templates/layouts.ts), in this template's look ---------- */
+
+/** An added page's text for one field, or its starter if it's been cleared. */
+function field(p: PageProps, layoutId: string) {
+  const spec = findLayout(layoutId)!;
+  return (key: string) => fieldText(spec, p.fields, key, p.client);
+}
+
+function ToneOfVoice(p: PageProps) {
+  const t = p.tokens;
+  const f = field(p, 'tone-of-voice');
+  const words = lines(f('words'), 3).map(splitItem);
+  return (
+    <Standard p={p} standfirst={f('intro')}>
+      <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: `repeat(${Math.max(words.length, 1)}, minmax(0, 1fr))`, gap: t.grid.gutter }}>
+        {words.map(([word, meaning], i) => (
+          <Module key={i} p={p} style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: t.space.md }}>
+            <Kicker p={p}>{pad(i + 1)}</Kicker>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: t.space.sm }}>
+              <Headline p={p} size={t.type.h2}>
+                {word}
+              </Headline>
+              {meaning && <Body p={p}>{meaning}</Body>}
+            </div>
+          </Module>
+        ))}
+      </div>
+      <Module p={p} bg={t.colour.dark} style={{ color: t.colour.light, display: 'flex', gap: t.space.md, alignItems: 'baseline' }}>
+        <Kicker p={p} colour={t.colour.light}>
+          We never sound
+        </Kicker>
+        <Body p={p} colour={t.colour.light}>
+          {f('avoid')}
+        </Body>
+      </Module>
+    </Standard>
+  );
+}
+
+function Imagery(p: PageProps) {
+  const t = p.tokens;
+  const f = field(p, 'imagery');
+  const rules = lines(f('rules'), 4);
+  const [a, b] = [p.colours[0], p.colours[1] ?? p.colours[0]];
+  const mark = fit(p.client.logo.aspect, 90, 40);
+  return (
+    <Standard p={p} standfirst={f('intro')}>
+      <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: '3fr 2fr', gridTemplateRows: '1fr 1fr', gap: t.grid.gutter }}>
+        <Module p={p} bg={a.hex} style={{ gridRow: '1 / 3', color: a.text }}>
+          <Caption p={p} colour={a.text}>
+            Main image
+          </Caption>
+          <Logo p={p} w={mark.w} h={mark.h} filter={monoFilter(p, a.hex)} style={{ position: 'absolute', left: t.space.md, bottom: t.space.md }} />
+        </Module>
+        <Module p={p} bg={b.hex} style={{ color: b.text }}>
+          <Caption p={p} colour={b.text}>
+            Detail
+          </Caption>
+        </Module>
+        <Module p={p} bg={t.colour.light} style={{ boxShadow: `inset 0 0 0 1px ${t.colour.line}` }}>
+          <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: t.space.xs }}>
+            {rules.map((r, i) => (
+              <li key={i} style={{ display: 'flex', gap: t.space.sm }}>
+                <Caption p={p} style={{ minWidth: 18 }}>
+                  {pad(i + 1)}
+                </Caption>
+                <span>{r}</span>
+              </li>
+            ))}
+          </ol>
+        </Module>
+      </div>
+    </Standard>
+  );
+}
+
+function Contact(p: PageProps) {
+  const t = p.tokens;
+  const f = field(p, 'contact');
+  const main = p.colours[0];
+  const mark = fit(p.client.logo.aspect, 120, 56);
+  return (
+    <Standard p={p} standfirst={f('intro')}>
+      <Module p={p} bg={main.hex} style={{ flex: 1, color: main.text, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+        <Logo p={p} w={mark.w} h={mark.h} filter={monoFilter(p, main.hex)} />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: t.space.xs }}>
+          <Headline p={p} size={t.type.headline}>
+            {f('person')}
+          </Headline>
+          <Body p={p} colour={main.text}>
+            {f('role')}
+          </Body>
+        </div>
+      </Module>
+      <Cells
+        p={p}
+        cells={[
+          ['Email', f('email')],
+          ['Phone', f('phone')],
+          ['Website', f('website')],
+        ]}
+      />
+    </Standard>
+  );
+}
+
+function FreeText(p: PageProps) {
+  const t = p.tokens;
+  const f = field(p, 'free-text');
+  const [first, ...rest] = paragraphs(f('body'));
+  return (
+    <Standard p={p} standfirst="">
+      <Module p={p} bg={t.colour.light} style={{ flex: 1, boxShadow: `inset 0 0 0 1px ${t.colour.line}`, display: 'flex', flexDirection: 'column', gap: t.space.md }}>
+        {first && <p style={{ margin: 0, fontSize: t.type.standfirst, lineHeight: t.lineHeight.snug, maxWidth: `${t.measure}ch`, textWrap: 'pretty' }}>{first}</p>}
+        {rest.length > 0 && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: t.space.sm, maxWidth: `${t.measure}ch` }}>
+            {rest.map((para, i) => (
+              <p key={i} style={{ margin: 0, textWrap: 'pretty' }}>
+                {para}
+              </p>
+            ))}
+          </div>
+        )}
+      </Module>
+    </Standard>
+  );
+}
+
 const pages: PageDef[] = [
   { id: 'cover', title: 'Cover', section: 'Cover', Page: Cover },
   { id: 'contents', title: 'Contents', section: 'Contents', Page: Contents },
@@ -783,4 +912,6 @@ const pages: PageDef[] = [
   { id: 'back-cover', title: 'Back cover', section: 'Back cover', Page: BackCover },
 ];
 
-export const template2: Template = { id: 'template-2', name: 'Template 2', tokens, pages };
+const layouts: Template['layouts'] = { 'tone-of-voice': ToneOfVoice, imagery: Imagery, contact: Contact, 'free-text': FreeText };
+
+export const template2: Template = { id: 'template-2', name: 'Template 2', tokens, pages, layouts };

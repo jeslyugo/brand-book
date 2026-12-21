@@ -2,6 +2,7 @@
 // keeps it), and every change is also saved to the signed-in account (src/brands.ts).
 import { useEffect, useReducer, useRef } from 'react';
 import { queueSave } from './brands';
+import { MAX_ADDED_PAGES } from './templates/layouts';
 import { FONT_PAIRS } from './lib/fontPairs';
 
 export type BrandColour = { id: string; name: string; hex: string; fromLogo: boolean };
@@ -20,7 +21,14 @@ export type Client = {
   templateId?: string;
   /** When the brand was last changed, for the brands list. */
   updatedAt?: number;
+  /** Pages added from ready-made layouts (src/templates/layouts.ts). */
+  added?: AddedPage[];
+  /** The book's page order, by fixed page id or added page uid (src/templates/compose.ts). */
+  order?: string[];
 };
+
+/** A page added from a ready-made layout, with its own text. */
+export type AddedPage = { uid: string; layoutId: string; fields: Record<string, string> };
 
 export const MIN_COLOURS = 2;
 export const MAX_COLOURS = 5;
@@ -52,7 +60,11 @@ type Action =
   | { type: 'removeColour'; id: string }
   | { type: 'resetColours' }
   | { type: 'setPair'; pairId: string }
-  | { type: 'setTemplate'; templateId: string };
+  | { type: 'setTemplate'; templateId: string }
+  | { type: 'addPage'; page: AddedPage; order: string[] }
+  | { type: 'setPageField'; uid: string; key: string; value: string }
+  | { type: 'setOrder'; order: string[] }
+  | { type: 'removePage'; uid: string };
 
 function reducer(state: Client | null, action: Action): Client | null {
   if (action.type === 'start') return action.client;
@@ -83,6 +95,22 @@ function edit(state: Client, action: Exclude<Action, { type: 'start' } | { type:
       return { ...state, pairId: action.pairId };
     case 'setTemplate':
       return { ...state, templateId: action.templateId };
+    case 'addPage':
+      if ((state.added?.length ?? 0) >= MAX_ADDED_PAGES) return state;
+      return { ...state, added: [...(state.added ?? []), action.page], order: action.order };
+    case 'setPageField':
+      return {
+        ...state,
+        added: (state.added ?? []).map((a) => (a.uid === action.uid ? { ...a, fields: { ...a.fields, [action.key]: action.value } } : a)),
+      };
+    case 'setOrder':
+      return { ...state, order: action.order };
+    case 'removePage':
+      return {
+        ...state,
+        added: (state.added ?? []).filter((a) => a.uid !== action.uid),
+        order: state.order?.filter((k) => k !== action.uid),
+      };
   }
 }
 

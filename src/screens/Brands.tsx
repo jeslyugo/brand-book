@@ -5,6 +5,7 @@ import type { Client } from '../state';
 import { findTemplate } from '../templates';
 import { resolveColours } from '../templates/resolve';
 import { PageFrame } from '../editor/PageFrame';
+import { composeBook } from '../templates/compose';
 
 const ago = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
 
@@ -31,9 +32,10 @@ function Cover({ brand }: { brand: Client }) {
   const template = findTemplate(brand.templateId);
   const t = template.tokens;
   const colours = useMemo(() => resolveColours(brand.colours, t), [brand.colours, t]);
-  const first = template.pages[0];
+  const book = composeBook(template, brand);
+  const first = book[0];
   const Page = first.Page;
-  const contents = template.pages.map((pg, i) => ({ title: pg.title, section: pg.section, number: i + 1 }));
+  const contents = book.map((pg, i) => ({ title: pg.title, section: pg.section, number: i + 1 }));
   return (
     <PageFrame width={t.page.width} height={t.page.height} label={`${brand.name} cover`}>
       <Page
@@ -42,10 +44,11 @@ function Cover({ brand }: { brand: Client }) {
         fonts={findPair(brand.pairId)}
         colours={colours}
         pageNumber={1}
-        pageCount={template.pages.length}
+        pageCount={book.length}
         title={first.title}
         section={first.section}
         contents={contents}
+        fields={first.fields}
       />
     </PageFrame>
   );

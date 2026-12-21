@@ -636,6 +636,172 @@
   color: var(--accent-ink);
 }
 
+/* Added pages (Add a page, the Page tile) */
+.page-row-added {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-left: auto;
+  border-radius: var(--r-pill);
+  background: var(--ink-subtle);
+}
+.add-page-btn {
+  align-self: flex-start;
+  flex: none;
+}
+.page-chip-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.page-chip-add svg {
+  width: 16px;
+  height: 16px;
+}
+.page-chip-add:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.page-move {
+  display: flex;
+  gap: var(--s-1);
+  flex: none;
+}
+.textarea {
+  height: auto;
+  padding: 10px 14px;
+  line-height: 1.5;
+  resize: vertical;
+  font: inherit;
+  font-size: 15px;
+}
+
+/* The Add a page sheet: a centred card, a bottom sheet on phones. */
+.sheet {
+  width: min(560px, calc(100vw - 2 * var(--s-4)));
+  max-height: calc(100dvh - 2 * var(--s-8));
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-float);
+}
+.sheet::backdrop {
+  background: rgb(20 20 20 / 0.32);
+}
+.sheet-body {
+  padding: var(--s-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+.sheet-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+.layout-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-3);
+}
+.layout-option {
+  width: 100%;
+  min-height: 96px;
+  padding: var(--s-4);
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--surface-sunken);
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  cursor: pointer;
+  transition: background-color 150ms var(--ease);
+}
+.layout-option:hover {
+  background: var(--accent-soft);
+}
+.layout-option:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.sheet-wide {
+  width: min(880px, calc(100vw - 2 * var(--s-4)));
+}
+.asset-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-3);
+}
+.asset-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  min-width: 0;
+}
+.asset-preview {
+  aspect-ratio: 4 / 3;
+  border-radius: var(--r-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--s-6);
+}
+.asset-preview img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.asset-preview-light {
+  background: var(--surface-sunken);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.asset-preview-dark {
+  background: var(--ink);
+}
+.asset-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 var(--s-1);
+}
+@media (max-width: 640px) {
+  .sheet {
+    width: 100vw;
+    max-width: 100vw;
+    margin: auto 0 0;
+    border-radius: var(--r-xl) var(--r-xl) 0 0;
+  }
+  .layout-list,
+  .asset-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .asset-card {
+    flex-direction: row;
+    align-items: center;
+  }
+  .asset-preview {
+    width: 45%;
+    flex: none;
+    padding: var(--s-3);
+  }
+  .layout-option {
+    min-height: 0;
+  }
+}
+
 /* Colours, Fonts, Readability: all three show side by side or stacked; tabs only on tablet and phone. */
 .control-tabs {
   display: none;

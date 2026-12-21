@@ -56,8 +56,21 @@ export type PageProps = {
   section: string;
   /** Every page in the book, in order, for the contents. */
   contents: { title: string; section: string; number: number }[];
+  /** An added page's text, by field key (src/templates/layouts.ts). Empty on fixed pages. */
+  fields: Record<string, string>;
 };
 
 export type PageDef = { id: string; title: string; section: string; Page: ComponentType<PageProps> };
 
-export type Template = { id: string; name: string; tokens: TemplateTokens; pages: PageDef[] };
+/**
+ * A template: its tokens, its fixed pages, and its look for each ready-made layout
+ * (by layout id, from src/templates/layouts.ts). A layout reads the same tokens, so it
+ * takes on this template's look.
+ */
+export type Template = {
+  id: string;
+  name: string;
+  tokens: TemplateTokens;
+  pages: PageDef[];
+  layouts: Record<string, ComponentType<PageProps>>;
+};

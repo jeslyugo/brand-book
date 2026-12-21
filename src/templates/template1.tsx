@@ -8,6 +8,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { contrast, rgbLabel, textOn } from '../lib/colour';
 import type { PageDef, PageProps, ResolvedColour, Template, TemplateTokens } from './types';
+import { fieldText, findLayout, lines, paragraphs, splitItem } from './layouts';
 
 const tokens: TemplateTokens = {
   page: { width: 1123, height: 794 }, // A4 landscape at 96 dpi
@@ -752,6 +753,142 @@ function BackCover(p: PageProps) {
   );
 }
 
+/* ---------- Ready-made layouts (src/templates/layouts.ts), in this template's look ---------- */
+
+/** An added page's text for one field, or its starter if it's been cleared. */
+function field(p: PageProps, layoutId: string) {
+  const spec = findLayout(layoutId)!;
+  return (key: string) => fieldText(spec, p.fields, key, p.client);
+}
+
+function ToneOfVoice(p: PageProps) {
+  const t = p.tokens;
+  const f = field(p, 'tone-of-voice');
+  const words = lines(f('words'), 3).map(splitItem);
+  const cols = Math.max(words.length, 1);
+  const w = Math.floor(t.grid.columns / cols);
+  return (
+    <Standard p={p} standfirst={f('intro')}>
+      <div style={{ ...grid(t), flex: 1, alignContent: 'end', rowGap: t.space.lg }}>
+        {words.map(([word, meaning], i) => (
+          <div
+            key={i}
+            style={{ ...span(i * w + 1, i * w + w), borderTop: `1px solid ${t.colour.dark}`, paddingTop: t.space.sm, display: 'flex', flexDirection: 'column', gap: t.space.sm }}
+          >
+            <Caption p={p}>{pad(i + 1)}</Caption>
+            <Headline p={p} size={t.type.h2}>
+              {word}
+            </Headline>
+            {meaning && <Body p={p}>{meaning}</Body>}
+          </div>
+        ))}
+        <div style={{ ...span(1, t.grid.columns), display: 'flex', gap: t.space.md, alignItems: 'baseline', background: t.colour.tint, padding: `${t.space.sm}px ${t.space.md}px` }}>
+          <Kicker p={p}>We never sound</Kicker>
+          <Body p={p}>{f('avoid')}</Body>
+        </div>
+      </div>
+    </Standard>
+  );
+}
+
+function Imagery(p: PageProps) {
+  const t = p.tokens;
+  const f = field(p, 'imagery');
+  const rules = lines(f('rules'), 4);
+  const [a, b, c] = [p.colours[0], p.colours[1] ?? p.colours[0], p.colours[2] ?? p.colours[1] ?? p.colours[0]];
+  const mark = fit(p.client.logo.aspect, 90, 40);
+  const block = (col: ResolvedColour, label: string, style: CSSProperties) => (
+    <div style={{ background: col.hex, color: col.text, position: 'relative', padding: t.space.sm, ...style }}>
+      <Caption p={p} colour={col.text}>
+        {label}
+      </Caption>
+    </div>
+  );
+  return (
+    <Standard p={p} standfirst={f('intro')}>
+      <div style={{ ...grid(t), flex: 1, minHeight: 0 }}>
+        <div style={{ ...span(1, 7), display: 'grid', gridTemplateColumns: '2fr 1fr', gridTemplateRows: '1fr 1fr', gap: t.grid.gutter, minHeight: 0 }}>
+          <div style={{ gridRow: '1 / 3', background: a.hex, color: a.text, position: 'relative', padding: t.space.sm }}>
+            <Caption p={p} colour={a.text}>
+              Main image
+            </Caption>
+            <Logo p={p} w={mark.w} h={mark.h} filter={monoFilter(p, a.hex)} style={{ position: 'absolute', left: t.space.sm, bottom: t.space.sm }} />
+          </div>
+          {block(b, 'Detail', {})}
+          {block(c, 'Texture', {})}
+        </div>
+        <ol style={{ ...span(9, 12), listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
+          {rules.map((r, i) => (
+            <li key={i} style={{ display: 'flex', gap: t.space.sm, padding: `${t.space.sm}px 0`, borderTop: `1px solid ${t.colour.line}` }}>
+              <Caption p={p} style={{ minWidth: 20 }}>
+                {pad(i + 1)}
+              </Caption>
+              <Body p={p}>{r}</Body>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </Standard>
+  );
+}
+
+function Contact(p: PageProps) {
+  const t = p.tokens;
+  const f = field(p, 'contact');
+  const mark = fit(p.client.logo.aspect, 120, 56);
+  return (
+    <Standard p={p} standfirst={f('intro')}>
+      <div style={{ ...grid(t), flex: 1, alignItems: 'end' }}>
+        <div style={{ ...span(1, 7), display: 'flex', flexDirection: 'column', gap: t.space.sm }}>
+          <Logo p={p} w={mark.w} h={mark.h} style={{ marginBottom: t.space.md }} />
+          <Headline p={p} size={t.type.headline}>
+            {f('person')}
+          </Headline>
+          <Body p={p} colour={t.colour.muted}>
+            {f('role')}
+          </Body>
+        </div>
+        <div style={span(9, 12)}>
+          <Specs
+            p={p}
+            rows={[
+              ['Email', f('email')],
+              ['Phone', f('phone')],
+              ['Website', f('website')],
+            ]}
+          />
+        </div>
+      </div>
+    </Standard>
+  );
+}
+
+function FreeText(p: PageProps) {
+  const t = p.tokens;
+  const f = field(p, 'free-text');
+  const [first, ...rest] = paragraphs(f('body'));
+  return (
+    <Standard p={p} standfirst="">
+      <div style={{ ...grid(t), flex: 1, alignContent: 'start' }}>
+        <div style={{ ...span(1, 8), display: 'flex', flexDirection: 'column', gap: t.space.md }}>
+          {first && (
+            <p style={{ margin: 0, fontSize: t.type.standfirst, lineHeight: t.lineHeight.snug, maxWidth: `${t.measure}ch`, textWrap: 'pretty' }}>{first}</p>
+          )}
+          {rest.length > 0 && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: t.space.sm, maxWidth: `${t.measure}ch` }}>
+              {rest.map((para, i) => (
+                <p key={i} style={{ margin: 0, textWrap: 'pretty' }}>
+                  {para}
+                </p>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </Standard>
+  );
+}
+
 const pages: PageDef[] = [
   { id: 'cover', title: 'Cover', section: 'Cover', Page: Cover },
   { id: 'contents', title: 'Contents', section: 'Contents', Page: Contents },
@@ -768,4 +905,6 @@ const pages: PageDef[] = [
   { id: 'back-cover', title: 'Back cover', section: 'Back cover', Page: BackCover },
 ];
 
-export const template1: Template = { id: 'template-1', name: 'Template 1', tokens, pages };
+const layouts: Template['layouts'] = { 'tone-of-voice': ToneOfVoice, imagery: Imagery, contact: Contact, 'free-text': FreeText };
+
+export const template1: Template = { id: 'template-1', name: 'Template 1', tokens, pages, layouts };

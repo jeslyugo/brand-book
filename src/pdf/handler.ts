@@ -5,7 +5,8 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Browser } from 'puppeteer-core';
 import { isHex } from '../lib/colour';
 import { FONT_PAIRS, findPair } from '../lib/fontPairs';
-import type { Client } from '../state';
+import type { AddedPage, Client } from '../state';
+import { MAX_ADDED_PAGES, findLayout } from '../templates/layouts';
 import { TEMPLATES, findTemplate } from '../templates';
 import { renderBookHtml } from './renderBook';
 
@@ -37,6 +38,8 @@ export function readClient(input: unknown): Client {
   });
   if (typeof c.pairId !== 'string' || !FONT_PAIRS.some((p) => p.id === c.pairId)) throw bad('Fonts');
   if (c.templateId !== undefined && !TEMPLATES.some((t) => t.id === c.templateId)) throw bad('Template');
+  const added = readAdded(c.added, bad);
+  if (c.order !== undefined && (!Array.isArray(c.order) || c.order.length > 60 || c.order.some((k) => typeof k !== 'string' || k.length > 64))) throw bad('Order');
   return {
     id: 'pdf',
     name: c.name.trim(),
@@ -45,7 +48,26 @@ export function readClient(input: unknown): Client {
     colours,
     pairId: c.pairId,
     templateId: c.templateId,
+    added,
+    order: c.order,
   };
+}
+
+/** Added pages: known layouts only, known fields only, each within its length. */
+function readAdded(input: unknown, bad: (why: string) => Error): AddedPage[] {
+  if (input === undefined) return [];
+  if (!Array.isArray(input) || input.length > MAX_ADDED_PAGES) throw bad('Pages');
+  return input.map((a) => {
+    const spec = a && typeof a === 'object' ? findLayout(String(a.layoutId)) : undefined;
+    if (!spec || typeof a.uid !== 'string' || a.uid.length > 64 || !a.fields || typeof a.fields !== 'object') throw bad('Page');
+    const fields: Record<string, string> = {};
+    for (const f of spec.fields) {
+      const v = a.fields[f.key];
+      if (v !== undefined && typeof v !== 'string') throw bad('Page text');
+      if (typeof v === 'string') fields[f.key] = v.slice(0, f.max);
+    }
+    return { uid: a.uid, layoutId: spec.id, fields };
+  });
 }
 
 async function launch(): Promise<Browser> {
