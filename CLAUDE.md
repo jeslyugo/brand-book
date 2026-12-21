@@ -53,6 +53,9 @@
 - Use Lucide icons everywhere.
 - Hide every scroll bar.
 
+**Talking to me**
+- When I must do something by hand, end your message with short numbered steps.
+
 ## Before you say it's done
 
 1. The build passes with no TypeScript errors.
