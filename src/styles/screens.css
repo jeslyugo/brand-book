@@ -144,6 +144,42 @@
   justify-content: space-between;
   align-items: center;
 }
+/* Sign in (src/screens/SignIn.tsx) */
+.auth-card {
+  max-width: 480px;
+}
+.auth-switch {
+  align-self: flex-start;
+}
+.auth-switch button {
+  white-space: nowrap;
+  padding: 0 var(--s-4);
+}
+.auth-submit {
+  align-self: flex-start;
+}
+.account {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-width: 0;
+}
+.account-email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.save-state-error {
+  color: var(--danger);
+}
+.brands-imported {
+  align-self: flex-start;
+  margin: 0 var(--s-2);
+  height: auto;
+  min-height: 24px;
+  white-space: normal;
+}
+
 /* All brands (src/screens/Brands.tsx) */
 .brands {
   width: 100%;
@@ -225,6 +261,12 @@
   .start-card {
     padding: var(--s-6);
     border-radius: var(--r-lg);
+  }
+  .account-email {
+    display: none;
+  }
+  .auth-submit {
+    align-self: stretch;
   }
   .brands-head {
     flex-direction: column;

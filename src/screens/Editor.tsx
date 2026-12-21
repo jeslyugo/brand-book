@@ -6,6 +6,7 @@ import { MAX_COLOURS, MIN_COLOURS, type BrandColour, type Client, type ClientDis
 import { TEMPLATES, findTemplate } from '../templates';
 import type { ResolvedColour } from '../templates/types';
 import { PageFrame } from '../editor/PageFrame';
+import { useSaveState } from '../brands';
 import { resolveColours } from '../templates/resolve';
 
 const READABLE = 4.5;
@@ -25,6 +26,7 @@ export function Editor({ client, dispatch }: { client: Client; dispatch: ClientD
   const [selectedId, setSelectedId] = useState(client.colours[0]?.id);
   const [tab, setTab] = useState<ControlTab>('colours');
   const [pdf, setPdf] = useState<PdfState>({ kind: 'idle' });
+  const saveState = useSaveState();
   const stripRef = useRef<HTMLOListElement>(null);
   const controlsRef = useRef<HTMLElement>(null);
   const fonts = findPair(client.pairId);
@@ -82,7 +84,12 @@ export function Editor({ client, dispatch }: { client: Client; dispatch: ClientD
     <div className="editor">
       <header className="editor-head">
         <div className="editor-title">
-          <span className="eyebrow">Brand book · {template.name}</span>
+          <span className="eyebrow">
+            Brand book · {template.name} ·{' '}
+            <span className={saveState === 'error' ? 'save-state save-state-error' : 'save-state'} role="status">
+              {saveState === 'saved' ? 'Saved' : saveState === 'saving' ? 'Saving…' : "Couldn't save. We'll keep trying."}
+            </span>
+          </span>
           <h1 className="display">{client.name}</h1>
         </div>
         <div className="editor-actions">

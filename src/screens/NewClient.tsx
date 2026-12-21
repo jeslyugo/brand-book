@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type DragEvent, type FormEvent } from 'react';
-import { ArrowLeft, ArrowRight, FileUp, LoaderCircle, Pipette, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, LogOut, FileUp, LoaderCircle, Pipette, Sparkles } from 'lucide-react';
 import { LogoError, cleanSvg, svgAspect, svgColours, svgDataUrl, MAX_SVG_BYTES } from '../lib/svg';
 import { PngError, readPngFile } from '../lib/png';
 import { newClient, type ClientDispatch, type Logo } from '../state';
@@ -14,7 +14,7 @@ function fromSvgText(text: string, fileName: string): Picked {
   return { logo: { kind: 'svg', src: svgDataUrl(svg), aspect: svgAspect(svg), fileName }, colours: svgColours(svg) };
 }
 
-export function NewClient({ dispatch, onBack }: { dispatch: ClientDispatch; onBack?: () => void }) {
+export function NewClient({ dispatch, onBack, onSignOut }: { dispatch: ClientDispatch; onBack?: () => void; onSignOut?: () => void }) {
   const [name, setName] = useState('');
   const [nameError, setNameError] = useState('');
   const [logo, setLogo] = useState<Picked | null>(null);
@@ -87,6 +87,12 @@ export function NewClient({ dispatch, onBack }: { dispatch: ClientDispatch; onBa
           <button type="button" className="btn btn-ghost btn-sm" onClick={onBack}>
             <ArrowLeft aria-hidden="true" />
             All brands
+          </button>
+        )}
+        {onSignOut && (
+          <button type="button" className="btn btn-ghost btn-sm" onClick={onSignOut}>
+            <LogOut aria-hidden="true" />
+            Sign out
           </button>
         )}
       </header>

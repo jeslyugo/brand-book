@@ -1,6 +1,6 @@
 // The client being worked on. It lives in this browser tab (session storage, so a refresh
-// keeps it), and every change is also saved to the brands list in this browser (src/brands.ts).
-import { useEffect, useReducer } from 'react';
+// keeps it), and every change is also saved to the signed-in account (src/brands.ts).
+import { useEffect, useReducer, useRef } from 'react';
 import { queueSave } from './brands';
 import { FONT_PAIRS } from './lib/fontPairs';
 
@@ -41,7 +41,7 @@ export function suggestColours(fromLogo: string[]): BrandColour[] {
 }
 
 export function newClient(name: string, logo: Logo, logoColours: string[]): Client {
-  return { id: newId(), name: name.trim(), logo, logoColours, colours: suggestColours(logoColours), pairId: FONT_PAIRS[0].id, templateId: 'template-1', updatedAt: Date.now() };
+  return { id: crypto.randomUUID(), name: name.trim(), logo, logoColours, colours: suggestColours(logoColours), pairId: FONT_PAIRS[0].id, templateId: 'template-1', updatedAt: Date.now() };
 }
 
 type Action =
@@ -97,11 +97,24 @@ function load(): Client | null {
   }
 }
 
+/** Forget the open client in this tab (on sign out). */
+export function clearTabClient() {
+  try {
+    sessionStorage.removeItem(KEY);
+  } catch {
+    // Blocked storage: nothing to clear.
+  }
+}
+
 export function useClient() {
   const [client, dispatch] = useReducer(reducer, null, load);
+  const seen = useRef<Client | null>(client);
   useEffect(() => {
+    // Save edits, and brand-new clients; opening a saved client isn't a change.
+    const prev = seen.current;
+    seen.current = client;
+    if (client && prev !== client && (prev?.id === client.id || client.updatedAt === undefined || Date.now() - client.updatedAt < 2000)) queueSave(client);
     try {
-      if (client) queueSave(client);
       if (client) sessionStorage.setItem(KEY, JSON.stringify(client));
       else sessionStorage.removeItem(KEY);
     } catch {

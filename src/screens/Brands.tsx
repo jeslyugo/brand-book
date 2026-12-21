@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { LogOut, Plus, Trash2 } from 'lucide-react';
 import { findPair } from '../lib/fontPairs';
 import type { Client } from '../state';
 import { findTemplate } from '../templates';
@@ -53,11 +53,17 @@ function Cover({ brand }: { brand: Client }) {
 
 export function Brands({
   brands,
+  email,
+  imported,
+  onSignOut,
   onOpen,
   onNew,
   onDelete,
 }: {
   brands: Client[];
+  email: string;
+  imported: number;
+  onSignOut: () => void;
   onOpen: (brand: Client) => void;
   onNew: () => void;
   onDelete: (id: string) => void;
@@ -68,6 +74,13 @@ export function Brands({
     <div className="start">
       <header className="topbar">
         <span className="wordmark">Brand Book</span>
+        <span className="account">
+          <span className="small muted account-email">{email}</span>
+          <button className="btn btn-ghost btn-sm" onClick={onSignOut}>
+            <LogOut aria-hidden="true" />
+            Sign out
+          </button>
+        </span>
       </header>
 
       <main className="brands">
@@ -76,7 +89,7 @@ export function Brands({
             <span className="eyebrow">Your brands · {brands.length}</span>
             <h1 className="display">All brands</h1>
             <p className="body-lg muted" style={{ margin: 0 }}>
-              Every brand book you've made. They're saved in this browser.
+              Every brand book you've made, saved to your account.
             </p>
           </div>
           <button className="btn btn-accent btn-lg" onClick={onNew}>
@@ -84,6 +97,12 @@ export function Brands({
             New brand
           </button>
         </div>
+
+        {imported > 0 && (
+          <p className="tag tag-accent brands-imported" role="status">
+            {imported === 1 ? 'We brought over 1 brand from this browser.' : `We brought over ${imported} brands from this browser.`}
+          </p>
+        )}
 
         <ul className="brands-grid">
           {brands.map((b) => (
