@@ -26,77 +26,66 @@ export type LayoutSpec = {
 /** At most this many added pages per book. */
 export const MAX_ADDED_PAGES = 12;
 
-/** The name as typed, for the middle of a sentence. */
-const name = (c: Client) => c.name.trim();
 /** The name at the end of a sentence, without doubling its full stop. */
 const ending = (c: Client) => c.name.trim().replace(/[.!?]+$/, '');
 
+/** "Àdùn Juice Co." → "adunjuiceco", for starter email and web addresses. */
+const domain = (c: Client) =>
+  c.name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '') || 'company';
+
+const contactFields = (): LayoutField[] => [
+  { key: 'email', label: 'Email', kind: 'line', max: 80, starter: (c) => `hello@${domain(c)}.com` },
+  { key: 'phone', label: 'Phone', kind: 'line', max: 40, starter: () => '000 000 0000' },
+  { key: 'website', label: 'Website', kind: 'line', max: 80, starter: (c) => `www.${domain(c)}.com` },
+];
+
 export const LAYOUTS: LayoutSpec[] = [
   {
-    id: 'tone-of-voice',
-    name: 'Tone of voice',
-    description: 'How the brand sounds, in three words.',
-    section: 'Voice',
+    id: 'letterhead',
+    name: 'Letterhead',
+    description: 'An A4 letter with the logo and contact details in place.',
+    section: 'In use',
     fields: [
-      { key: 'intro', label: 'In a sentence', kind: 'text', max: 220, starter: (c) => `${name(c)} speaks plainly and warmly, like a person, not a company.` },
       {
-        key: 'words',
-        label: 'Three words',
-        kind: 'list',
-        max: 360,
-        hint: 'One per line, as "Word: what it means".',
-        starter: () => 'Warm: we sound like someone you know.\nClear: short words and short sentences.\nConfident: we say what we do, without shouting.',
-      },
-      { key: 'avoid', label: 'We never sound', kind: 'line', max: 120, starter: () => 'Stiff, salesy, or clever for its own sake.' },
-    ],
-  },
-  {
-    id: 'imagery',
-    name: 'Imagery',
-    description: 'What photos and illustrations should feel like.',
-    section: 'Imagery',
-    fields: [
-      { key: 'intro', label: 'In a sentence', kind: 'text', max: 220, starter: (c) => `Pictures should feel real, bright and close to the people who use ${ending(c)}.` },
-      {
-        key: 'rules',
-        label: 'Rules',
-        kind: 'list',
-        max: 360,
-        hint: 'One rule per line, up to four.',
-        starter: () => 'Natural light, never harsh flash.\nPeople doing real things, not posing.\nLet the brand colours show up in the scene.\nLeave room for the logo and a headline.',
-      },
-    ],
-  },
-  {
-    id: 'contact',
-    name: 'Contact',
-    description: 'Who to ask about the brand and its files.',
-    section: 'Contact',
-    fields: [
-      { key: 'intro', label: 'In a sentence', kind: 'text', max: 160, starter: () => 'Questions about the brand, or need a file? Get in touch.' },
-      { key: 'person', label: 'Name', kind: 'line', max: 60, starter: () => 'Full Name' },
-      { key: 'role', label: 'Role', kind: 'line', max: 60, starter: () => 'Brand manager' },
-      { key: 'email', label: 'Email', kind: 'line', max: 80, starter: () => 'hello@company.com' },
-      { key: 'phone', label: 'Phone', kind: 'line', max: 40, starter: () => '000 000 0000' },
-      { key: 'website', label: 'Website', kind: 'line', max: 80, starter: () => 'www.company.com' },
-    ],
-  },
-  {
-    id: 'free-text',
-    name: 'Free text',
-    description: 'A page of your own words, with a title.',
-    section: 'Notes',
-    title: (f) => f.title?.trim() || 'Notes',
-    fields: [
-      { key: 'title', label: 'Title', kind: 'line', max: 48, starter: () => 'A note on the brand' },
-      {
-        key: 'body',
-        label: 'Text',
+        key: 'intro',
+        label: 'In a sentence',
         kind: 'text',
-        max: 1400,
-        hint: 'Leave an empty line between paragraphs.',
-        starter: (c) =>
-          `Use this page for anything the team at ${name(c)} should know that the other pages don't cover: where the brand came from, what it stands for, or how to brief a new designer.\n\nKeep it short. A page that's read beats a page that's skipped.`,
+        max: 200,
+        starter: (c) => `Every letter from ${ending(c)} starts from this page: the logo at the top, the details at the foot.`,
+      },
+      { key: 'address', label: 'Address', kind: 'list', max: 160, hint: 'One line each, up to three.', starter: () => 'Street address\nCity and postcode\nCountry' },
+      ...contactFields(),
+    ],
+  },
+  {
+    id: 'email-signature',
+    name: 'Email signature',
+    description: 'The sign-off at the foot of every email.',
+    section: 'In use',
+    fields: [
+      { key: 'intro', label: 'In a sentence', kind: 'text', max: 200, starter: () => 'One signature for everyone, so every email ends the same way.' },
+      { key: 'person', label: 'Name', kind: 'line', max: 60, starter: () => 'Full Name' },
+      { key: 'role', label: 'Role', kind: 'line', max: 60, starter: () => 'Founder' },
+      ...contactFields(),
+    ],
+  },
+  {
+    id: 'logo-on-colour',
+    name: 'Logo on colour',
+    description: 'Which logo to use on each brand colour.',
+    section: 'Logo',
+    fields: [
+      { key: 'intro', label: 'In a sentence', kind: 'text', max: 200, starter: () => 'The full-colour logo goes on light grounds. On a brand colour, use it in one colour.' },
+      {
+        key: 'rule',
+        label: 'The rule',
+        kind: 'line',
+        max: 120,
+        starter: () => 'Use white or black, whichever reads better. Never place the full-colour logo on a brand colour.',
       },
     ],
   },
@@ -116,21 +105,9 @@ export function fieldText(spec: LayoutSpec, fields: Record<string, string>, key:
   return spec.fields.find((f) => f.key === key)?.starter(client) ?? '';
 }
 
-/** "Warm: we sound like…" → ["Warm", "we sound like…"]. */
-export function splitItem(line: string): [string, string] {
-  const i = line.indexOf(':');
-  return i > 0 ? [line.slice(0, i).trim(), line.slice(i + 1).trim()] : [line.trim(), ''];
-}
-
 export const lines = (text: string, max: number) =>
   text
     .split('\n')
     .map((l) => l.trim())
     .filter(Boolean)
     .slice(0, max);
-
-export const paragraphs = (text: string) =>
-  text
-    .split(/\n\s*\n/)
-    .map((p) => p.trim())
-    .filter(Boolean);

@@ -5,6 +5,7 @@ import { resolveColours } from '../templates/resolve';
 import { findTemplate } from '../templates';
 import { FONT_CSS } from './fontCss';
 import { composeBook } from '../templates/compose';
+import { LogoFilterDefs } from '../lib/logoVersions';
 
 /** One HTML document holding every page of the book at its real size, with its fonts inside. */
 export function renderBookHtml(client: Client, baseHref?: string) {
@@ -17,6 +18,7 @@ export function renderBookHtml(client: Client, baseHref?: string) {
 
   const body = renderToStaticMarkup(
     <>
+      <LogoFilterDefs />
       {pages.map(({ key, title, section, Page, fields }, i) => (
         <div className="pdf-page" key={key}>
           <Page

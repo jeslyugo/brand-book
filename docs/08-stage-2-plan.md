@@ -48,18 +48,20 @@ Stage 2 is built on the `stage-2` branch. That branch starts from `agent/my-bran
 ## Checkpoint 2: Add a page, and Logo assets
 
 **Build:**
-- **Add a page:** each template file gets a list of ready-made layouts, for example Tone of voice, Imagery, Contact and a Free text page.
+- **Add a page:** each template file draws three ready-made layouts: Letterhead, Email signature and Logo on colour (`src/templates/layouts.ts`).
   - Each layout is a page component that reads the template's tokens, so it takes on that template's look.
   - Adding one inserts it after the current page, and it gets its page number from its place in the list.
   - It appears in the contents page and the PDF.
   - Its text fields are edited in a new "Page" tile.
   - Added pages can be removed or moved up and down.
   - Added pages and their text are saved with the client.
-- **Logo assets:** a panel that shows the logo in colour, black and white, each on a background where it can be seen. The page uses the same one-colour treatment as the logo pages.
+- **Logo assets:** a panel that shows the logo in full colour, black, white and as an icon, each on a background where it can be seen. No downloads yet.
+  - Black and white keep the logo's white details cut out (`src/lib/logoVersions.tsx`), on screen and in the PDF.
+  - The icon is the logo's symbol when it sits apart from the name; otherwise it is the whole logo in a square.
 
 **Done when:**
 - Adding a ready-made layout gives a page in the template's look, with the next page number, and it appears in the contents.
-- Opening the logo assets shows colour, black and white versions.
+- Opening the logo assets shows full colour, black, white and icon versions, with white details still cut out.
 
 ## Checkpoint 3: PNG downloads, "Made with Brand Book", and Choose template
 

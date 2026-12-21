@@ -741,7 +741,7 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--s-3);
 }
 .asset-card {
@@ -751,7 +751,7 @@
   min-width: 0;
 }
 .asset-preview {
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 1;
   border-radius: var(--r-md);
   display: flex;
   align-items: center;
@@ -764,8 +764,11 @@
   max-height: 100%;
   object-fit: contain;
 }
-.asset-preview-light {
-  background: var(--surface-sunken);
+/* A checked ground, so see-through parts and cut-out details show as see-through. */
+.asset-preview-check {
+  background-color: var(--surface);
+  background-image: conic-gradient(var(--surface-sunken) 25%, transparent 0 50%, var(--surface-sunken) 0 75%, transparent 0);
+  background-size: 16px 16px;
   box-shadow: inset 0 0 0 1px var(--line);
 }
 .asset-preview-dark {
@@ -791,6 +794,9 @@
   .asset-card {
     flex-direction: row;
     align-items: center;
+  }
+  .asset-preview {
+    aspect-ratio: 4 / 3;
   }
   .asset-preview {
     width: 45%;

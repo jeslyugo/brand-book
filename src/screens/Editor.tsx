@@ -44,6 +44,7 @@ export function Editor({ client, dispatch }: { client: Client; dispatch: ClientD
   const CurrentPage = current.Page;
   const addDialog = useRef<HTMLDialogElement>(null);
   const assetsDialog = useRef<HTMLDialogElement>(null);
+  const [assetsOpen, setAssetsOpen] = useState(false);
   const addedCount = client.added?.length ?? 0;
   const canAdd = addedCount < MAX_ADDED_PAGES;
   // The Page tab only exists while an added page is open.
@@ -149,9 +150,15 @@ export function Editor({ client, dispatch }: { client: Client; dispatch: ClientD
             <LayoutGrid aria-hidden="true" />
             All brands
           </button>
-          <button className="btn btn-secondary" onClick={() => assetsDialog.current?.showModal()}>
+          <button
+            className="btn btn-secondary"
+            onClick={() => {
+              setAssetsOpen(true);
+              assetsDialog.current?.showModal();
+            }}
+          >
             <Images aria-hidden="true" />
-            Logo files
+            Logo assets
           </button>
           <button className="btn btn-accent btn-lg" onClick={downloadPdf} disabled={pdf.kind === 'making'} aria-describedby="pdf-status">
             {pdf.kind === 'making' ? <LoaderCircle className="spin" aria-hidden="true" /> : <Download aria-hidden="true" />}
@@ -279,7 +286,7 @@ export function Editor({ client, dispatch }: { client: Client; dispatch: ClientD
         </aside>
       </div>
 
-      <LogoAssets ref={assetsDialog} client={client} />
+      <LogoAssets ref={assetsDialog} client={client} open={assetsOpen} onClose={() => setAssetsOpen(false)} />
 
       <dialog className="sheet" ref={addDialog} aria-labelledby="add-page-heading" onClick={(e) => e.target === addDialog.current && addDialog.current?.close()}>
         <div className="sheet-body">

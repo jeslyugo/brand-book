@@ -9,7 +9,8 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { contrast, rgbLabel, textOn } from '../lib/colour';
 import type { PageDef, PageProps, ResolvedColour, Template, TemplateTokens } from './types';
-import { fieldText, findLayout, lines, paragraphs, splitItem } from './layouts';
+import { fieldText, findLayout, lines } from './layouts';
+import { LOGO_FILTER } from '../lib/logoVersions';
 
 const tokens: TemplateTokens = {
   page: { width: 1123, height: 794 }, // A4 landscape at 96 dpi
@@ -43,7 +44,7 @@ function fit(aspect: number, maxW: number, maxH: number) {
 
 /** A one-colour logo (white or black) that reads on this background. */
 function monoFilter(p: PageProps, bg: string) {
-  return textOn(bg, p.tokens.colour.light, p.tokens.colour.dark).isLight ? 'brightness(0) invert(1)' : 'brightness(0)';
+  return textOn(bg, p.tokens.colour.light, p.tokens.colour.dark).isLight ? LOGO_FILTER.white : LOGO_FILTER.black;
 }
 
 /** The best text colour for a background: another brand colour if it reads well, else light or dark. */
@@ -273,6 +274,13 @@ function Contents(p: PageProps) {
   const items = p.contents.filter((c) => c.number !== 1);
   const half = Math.ceil(items.length / 2);
   const columns = [items.slice(0, half), items.slice(half)];
+  // Rows keep their spacing in a short book and tighten to fit in a long one (added pages).
+  const room = t.page.height - 2 * t.space.margin - t.space.md - (t.type.kicker * 1.4 + t.space.sm + 1);
+  const label = t.type.caption * 1.45 + 2;
+  const natural = label + t.type.h3 * t.lineHeight.snug + 2 * t.space.sm + 1;
+  const rowH = Math.min(natural, room / half);
+  const size = Math.min(t.type.h3, (rowH - label - 5) / t.lineHeight.snug);
+  const rowPad = Math.max(2, (rowH - label - size * t.lineHeight.snug - 1) / 2);
   return (
     <Shell p={p} style={{ background: t.colour.dark, color: t.colour.light }}>
       <TopBar p={p} colour={t.colour.light} />
@@ -288,11 +296,11 @@ function Contents(p: PageProps) {
         {columns.map((col, ci) => (
           <ol key={ci} style={{ ...(ci === 0 ? span(4, 6) : span(7, 8)), listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
             {col.map((c) => (
-              <li key={c.number} style={{ display: 'flex', flexDirection: 'column', gap: 2, padding: `${t.space.sm}px 0`, borderTop: `1px solid ${t.colour.light}26` }}>
+              <li key={c.number} style={{ display: 'flex', flexDirection: 'column', gap: 2, padding: `${rowPad}px 0`, borderTop: `1px solid ${t.colour.light}26` }}>
                 <Caption p={p} colour={`${t.colour.light}99`}>
                   {pad(c.number)} · {c.section}
                 </Caption>
-                <span style={{ fontFamily: p.fonts.heading.stack, fontWeight: p.fonts.heading.weight, fontSize: t.type.h3, lineHeight: t.lineHeight.snug }}>{c.title}</span>
+                <span style={{ fontFamily: p.fonts.heading.stack, fontWeight: p.fonts.heading.weight, fontSize: size, lineHeight: t.lineHeight.snug }}>{c.title}</span>
               </li>
             ))}
           </ol>
@@ -776,121 +784,160 @@ function field(p: PageProps, layoutId: string) {
   return (key: string) => fieldText(spec, p.fields, key, p.client);
 }
 
-function ToneOfVoice(p: PageProps) {
-  const t = p.tokens;
-  const f = field(p, 'tone-of-voice');
-  const words = lines(f('words'), 3).map(splitItem);
+/** Rounded bars standing in for running text on a mock-up. */
+function TextLines({ p, widths, gap = 7 }: { p: PageProps; widths: number[]; gap?: number }) {
   return (
-    <Standard p={p} standfirst={f('intro')}>
-      <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: `repeat(${Math.max(words.length, 1)}, minmax(0, 1fr))`, gap: t.grid.gutter }}>
-        {words.map(([word, meaning], i) => (
-          <Module key={i} p={p} style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: t.space.md }}>
-            <Kicker p={p}>{pad(i + 1)}</Kicker>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: t.space.sm }}>
-              <Headline p={p} size={t.type.h2}>
-                {word}
-              </Headline>
-              {meaning && <Body p={p}>{meaning}</Body>}
-            </div>
-          </Module>
-        ))}
-      </div>
-      <Module p={p} bg={t.colour.dark} style={{ color: t.colour.light, display: 'flex', gap: t.space.md, alignItems: 'baseline' }}>
-        <Kicker p={p} colour={t.colour.light}>
-          We never sound
-        </Kicker>
-        <Body p={p} colour={t.colour.light}>
-          {f('avoid')}
-        </Body>
-      </Module>
-    </Standard>
+    <div style={{ display: 'flex', flexDirection: 'column', gap }}>
+      {widths.map((w, i) => (
+        <div key={i} style={{ height: 4, width: `${w}%`, borderRadius: 2, background: p.tokens.colour.line }} />
+      ))}
+    </div>
   );
 }
 
-function Imagery(p: PageProps) {
+function Letterhead(p: PageProps) {
   const t = p.tokens;
-  const f = field(p, 'imagery');
-  const rules = lines(f('rules'), 4);
-  const [a, b] = [p.colours[0], p.colours[1] ?? p.colours[0]];
-  const mark = fit(p.client.logo.aspect, 90, 40);
-  return (
-    <Standard p={p} standfirst={f('intro')}>
-      <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: '3fr 2fr', gridTemplateRows: '1fr 1fr', gap: t.grid.gutter }}>
-        <Module p={p} bg={a.hex} style={{ gridRow: '1 / 3', color: a.text }}>
-          <Caption p={p} colour={a.text}>
-            Main image
-          </Caption>
-          <Logo p={p} w={mark.w} h={mark.h} filter={monoFilter(p, a.hex)} style={{ position: 'absolute', left: t.space.md, bottom: t.space.md }} />
-        </Module>
-        <Module p={p} bg={b.hex} style={{ color: b.text }}>
-          <Caption p={p} colour={b.text}>
-            Detail
-          </Caption>
-        </Module>
-        <Module p={p} bg={t.colour.light} style={{ boxShadow: `inset 0 0 0 1px ${t.colour.line}` }}>
-          <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: t.space.xs }}>
-            {rules.map((r, i) => (
-              <li key={i} style={{ display: 'flex', gap: t.space.sm }}>
-                <Caption p={p} style={{ minWidth: 18 }}>
-                  {pad(i + 1)}
-                </Caption>
-                <span>{r}</span>
-              </li>
-            ))}
-          </ol>
-        </Module>
-      </div>
-    </Standard>
-  );
-}
-
-function Contact(p: PageProps) {
-  const t = p.tokens;
-  const f = field(p, 'contact');
+  const f = field(p, 'letterhead');
   const main = p.colours[0];
-  const mark = fit(p.client.logo.aspect, 120, 56);
+  const address = lines(f('address'), 3);
+  const sheetH = 430;
+  const sheetW = Math.round(sheetH / Math.SQRT2);
+  const mark = fit(p.client.logo.aspect, 96, 34);
   return (
     <Standard p={p} standfirst={f('intro')}>
-      <Module p={p} bg={main.hex} style={{ flex: 1, color: main.text, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-        <Logo p={p} w={mark.w} h={mark.h} filter={monoFilter(p, main.hex)} />
-        <div style={{ display: 'flex', flexDirection: 'column', gap: t.space.xs }}>
-          <Headline p={p} size={t.type.headline}>
-            {f('person')}
-          </Headline>
-          <Body p={p} colour={main.text}>
-            {f('role')}
-          </Body>
+      <Module p={p} style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div
+          style={{
+            width: sheetW,
+            height: sheetH,
+            background: t.colour.light,
+            borderRadius: radius(t) / 2,
+            boxShadow: `0 0 0 1px ${t.colour.line}`,
+            padding: t.space.md,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: t.space.md,
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <Logo p={p} w={mark.w} h={mark.h} />
+            <div style={{ width: 28, height: 6, borderRadius: 3, background: main.hex }} />
+          </div>
+          <div style={{ marginTop: t.space.md, display: 'flex', flexDirection: 'column', gap: t.space.sm, flex: 1 }}>
+            <TextLines p={p} widths={[30, 22]} />
+            <TextLines p={p} widths={[100, 96, 100, 88, 100, 62]} />
+            <TextLines p={p} widths={[100, 92, 70]} />
+          </div>
+          <div style={{ background: t.colour.tint, borderRadius: radius(t) / 2, padding: t.space.xs, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: t.space.sm, fontSize: 7, lineHeight: 1.45 }}>
+            <div>
+              {address.map((l, i) => (
+                <div key={i}>{l}</div>
+              ))}
+            </div>
+            <div>
+              <div>{f('email')}</div>
+              <div>{f('phone')}</div>
+              <div>{f('website')}</div>
+            </div>
+          </div>
         </div>
       </Module>
       <Cells
         p={p}
         cells={[
-          ['Email', f('email')],
-          ['Phone', f('phone')],
-          ['Website', f('website')],
+          ['Size', 'A4, 210 × 297 mm'],
+          ['Logo', 'Top left, 35 mm wide'],
+          ['Letter', `${p.fonts.body.name} at 10 pt`],
+          ['Details', 'At the foot, in a tinted band'],
         ]}
       />
     </Standard>
   );
 }
 
-function FreeText(p: PageProps) {
+function EmailSignature(p: PageProps) {
   const t = p.tokens;
-  const f = field(p, 'free-text');
-  const [first, ...rest] = paragraphs(f('body'));
+  const f = field(p, 'email-signature');
+  const main = p.colours[0];
+  const mark = fit(p.client.logo.aspect, 72, 44);
   return (
-    <Standard p={p} standfirst="">
-      <Module p={p} bg={t.colour.light} style={{ flex: 1, boxShadow: `inset 0 0 0 1px ${t.colour.line}`, display: 'flex', flexDirection: 'column', gap: t.space.md }}>
-        {first && <p style={{ margin: 0, fontSize: t.type.standfirst, lineHeight: t.lineHeight.snug, maxWidth: `${t.measure}ch`, textWrap: 'pretty' }}>{first}</p>}
-        {rest.length > 0 && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: t.space.sm, maxWidth: `${t.measure}ch` }}>
-            {rest.map((para, i) => (
-              <p key={i} style={{ margin: 0, textWrap: 'pretty' }}>
-                {para}
-              </p>
-            ))}
+    <Standard p={p} standfirst={f('intro')}>
+      <Module p={p} style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ width: '100%', maxWidth: 520, background: t.colour.light, borderRadius: radius(t), boxShadow: `0 0 0 1px ${t.colour.line}`, padding: t.space.md, display: 'flex', flexDirection: 'column', gap: t.space.md }}>
+          <TextLines p={p} widths={[24]} />
+          <TextLines p={p} widths={[100, 94, 100, 58]} />
+          <div style={{ display: 'flex', alignItems: 'center', gap: t.space.sm, padding: t.space.sm, borderRadius: radius(t) / 2, background: t.colour.tint }}>
+            <div style={{ background: main.hex, borderRadius: radius(t) / 2, padding: t.space.xs, flex: 'none', display: 'flex' }}>
+              <Logo p={p} w={mark.w} h={mark.h} filter={monoFilter(p, main.hex)} />
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+              <Headline p={p} size={t.type.h3}>
+                {f('person')}
+              </Headline>
+              <Caption p={p}>{f('role')}</Caption>
+              <div style={{ fontSize: t.type.caption, lineHeight: 1.45, display: 'flex', flexWrap: 'wrap', gap: '0 10px' }}>
+                <span>{f('phone')}</span>
+                <span>{f('email')}</span>
+                <span>{f('website')}</span>
+              </div>
+            </div>
           </div>
-        )}
+        </div>
+      </Module>
+      <Cells
+        p={p}
+        cells={[
+          ['Width', 'Up to 600 px'],
+          ['Logo', `One colour on a ${main.name} tile`],
+          ['Name', `${p.fonts.heading.name}, or Georgia`],
+          ['Details', `${p.fonts.body.name}, or Arial`],
+        ]}
+      />
+    </Standard>
+  );
+}
+
+function LogoOnColour(p: PageProps) {
+  const t = p.tokens;
+  const f = field(p, 'logo-on-colour');
+  const grounds = [
+    { name: 'Light', hex: t.colour.light, how: 'Full colour', filter: undefined as string | undefined },
+    ...p.colours.map((c) => ({ name: c.name, hex: c.hex, how: '', filter: '' })),
+    { name: 'Dark', hex: t.colour.dark, how: '', filter: '' },
+  ].map((g) => {
+    if (g.how) return g;
+    const white = textOn(g.hex, t.colour.light, t.colour.dark).isLight;
+    return { ...g, how: white ? 'White logo' : 'Black logo', filter: white ? LOGO_FILTER.white : LOGO_FILTER.black };
+  });
+  const cols = grounds.length <= 4 ? grounds.length : Math.ceil(grounds.length / 2);
+  const mark = fit(p.client.logo.aspect, 140, grounds.length > 4 ? 56 : 80);
+  return (
+    <Standard p={p} standfirst={f('intro')}>
+      <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridAutoRows: '1fr', gap: t.grid.gutter }}>
+        {grounds.map((g) => {
+          const ink = textOn(g.hex, t.colour.light, t.colour.dark).colour;
+          return (
+            <Module key={g.name} p={p} bg={g.hex} style={{ color: ink, display: 'flex', flexDirection: 'column' }}>
+              <Kicker p={p} colour={ink}>
+                {g.name}
+              </Kicker>
+              <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 0 }}>
+                <Logo p={p} w={mark.w} h={mark.h} filter={g.filter} />
+              </div>
+              <Caption p={p} colour={ink}>
+                {g.how}
+              </Caption>
+            </Module>
+          );
+        })}
+      </div>
+      <Module p={p} bg={t.colour.dark} style={{ color: t.colour.light, display: 'flex', gap: t.space.md, alignItems: 'baseline' }}>
+        <Kicker p={p} colour={t.colour.light}>
+          The rule
+        </Kicker>
+        <Body p={p} colour={t.colour.light}>
+          {f('rule')}
+        </Body>
       </Module>
     </Standard>
   );
@@ -912,6 +959,6 @@ const pages: PageDef[] = [
   { id: 'back-cover', title: 'Back cover', section: 'Back cover', Page: BackCover },
 ];
 
-const layouts: Template['layouts'] = { 'tone-of-voice': ToneOfVoice, imagery: Imagery, contact: Contact, 'free-text': FreeText };
+const layouts: Template['layouts'] = { letterhead: Letterhead, 'email-signature': EmailSignature, 'logo-on-colour': LogoOnColour };
 
 export const template2: Template = { id: 'template-2', name: 'Template 2', tokens, pages, layouts };
