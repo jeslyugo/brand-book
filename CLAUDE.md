@@ -10,18 +10,20 @@
 
 **When it works:** a stranger opens the live link with a sample logo and, unaided, downloads a brand book in under 15 minutes, with nothing broken or empty.
 
-**Stage we're on:** stage 1 is done. Stage 2 is next: sign-up and sign-in, saved clients, Add a page, and the logo assets as PNGs. Update this line when a stage's checks pass.
+**Stage we're on:** stage 2, checkpoints 1 and 2 done (sign-in, saved clients, Add a page, logo assets, PDF or PNG pages). Checkpoint 3 is next: logo PNG downloads, "Made with Brand Book", and Choose template. Update this line when a stage's checks pass.
 
 **What the app has now:**
-- Live at https://brand-book-zeta-five.vercel.app. Vercel project `brand-book` deploys every push to `main` of github.com/jeslyugo/brand-book (public).
+- Live at https://brand-book-zeta-five.vercel.app. Vercel project `brand-book` deploys every push to `main` of github.com/jeslyugo/brand-book (public). `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` are set in Vercel for Production and Preview (public values; locally in `.env.local`).
 - New client: a name and an SVG or PNG logo (up to 5 MB), or the sample logo. Colours are suggested from the logo.
 - Editor: change 2–5 colours (name, hex, picker, reset to the logo's colours), pick one of 6 bundled font pairs, and see a readability check.
-- Template 1: 13 pages (cover, contents, logo, construction, clear space, wrong uses, palette, colours in use, typography, type sizes, business card, social post, back cover), all reading its tokens.
-- Download PDF: a 13-page A4 landscape PDF made on the server (`src/pdf/`, `api/pdf.js`), with the client's fonts inside.
-- All brands: every brand is saved in this browser (IndexedDB, `src/brands.ts`) and listed with its cover; open, start a new one, or delete one. No sign-in yet, so the list isn't on other devices.
-- Two templates, with a Template 1 / Template 2 switch in the editor header.
+- Sign-up and sign-in with email and password (Supabase project `brand-book`, eu-west-3). Each person's brands are saved to their account in `public.clients`, guarded by row-level security; brands from before sign-in are brought over once (`src/brands.ts`).
+- All brands: the account's brands with their covers; open, start a new one, or delete one.
+- Two templates (`src/templates/`), 13 pages each, all reading their tokens, with a Template 1 / Template 2 switch in the editor header.
+- Add a page: Letterhead, Email signature or Logo on colour (`src/templates/layouts.ts`), after the current page; edit, move or remove it in the Page tile. Up to 12 added pages.
+- Logo assets: full colour, black, white and icon. Black and white keep white details cut out (`src/lib/logoVersions.tsx`). No logo downloads yet.
+- Download menu: PDF, or PNG pages as a zip, both made on the server (`src/pdf/`, `api/pdf.js`) with the client's fonts inside.
 
-**Full documents:** `docs/01-problem.md`, `02-prd.md`, `03-mvp.md`, `04-flows-and-screens.md`, `05-build-plan.md`, `06-design-system.md` (the app's own look) and `07-stage-1-plan.md` (stage 1 in three checkpoints). Where they differ, `05-build-plan.md` sets scope.
+**Full documents:** `docs/01-problem.md`, `02-prd.md`, `03-mvp.md`, `04-flows-and-screens.md`, `05-build-plan.md`, `06-design-system.md` (the app's own look) and `07-stage-1-plan.md` (stage 1 in three checkpoints) and `08-stage-2-plan.md` (stage 2 in three checkpoints). Where they differ, `05-build-plan.md` sets scope.
 
 ## Rules
 
