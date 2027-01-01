@@ -22,6 +22,8 @@ const tokens: TemplateTokens = {
   logo: { clearSpace: 0.33, minPrintMm: 22, minScreenPx: 72 },
 };
 
+const pad = (n: number) => String(n).padStart(2, '0');
+
 /* ---------- Measures, all from tokens ---------- */
 
 /** The thumb tabs' width. */
@@ -30,6 +32,11 @@ const railW = (t: TemplateTokens) => t.space.xl;
 const captionH = (t: TemplateTokens) => 2 * t.space.margin + 3 * t.type.headline * t.lineHeight.tight;
 /** The plate: everything left of the tabs and above the caption. */
 const plate = (t: TemplateTokens) => ({ w: t.page.width - railW(t), h: t.page.height - captionH(t) });
+/** One column of the caption's grid, and the width of several with their gutters. */
+const cols = (t: TemplateTokens, n: number) => {
+  const one = (plate(t).w - 2 * t.space.margin - (t.grid.columns - 1) * t.grid.gutter) / t.grid.columns;
+  return n * one + (n - 1) * t.grid.gutter;
+};
 /** Fits a logo of this proportion inside a box. */
 function fit(aspect: number, maxW: number, maxH: number) {
   const w = Math.min(maxW, maxH * aspect);
@@ -95,6 +102,42 @@ function Sheet({ p, rail, children }: { p: PageProps; rail: ReactNode; children:
   );
 }
 
+/** The thumb tabs: the book's sections, the open one in the main colour, and the page number. */
+function Tabs({ p }: { p: PageProps }) {
+  const t = p.tokens;
+  const main = p.colours[0];
+  return (
+    <>
+      {sections(p).map(({ name }) => {
+        const open = name === p.section;
+        return (
+          <div
+            key={name}
+            style={{
+              flex: 1,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              background: open ? main.hex : t.colour.light,
+              color: open ? main.text : t.colour.muted,
+              boxShadow: open ? edge(p, main.hex) : undefined,
+              writingMode: 'vertical-rl',
+              fontSize: t.type.kicker,
+              fontWeight: 600,
+              letterSpacing: t.tracking.kicker,
+            }}
+          >
+            {name}
+          </div>
+        );
+      })}
+      <div style={{ height: railW(t), flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', background: t.colour.dark, color: t.colour.light, fontSize: t.type.body, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
+        {pad(p.pageNumber)}
+      </div>
+    </>
+  );
+}
+
 /** The covers' tabs: the brand's other colours. */
 function ColourTabs({ p }: { p: PageProps }) {
   return (
@@ -104,6 +147,18 @@ function ColourTabs({ p }: { p: PageProps }) {
       ))}
     </>
   );
+}
+
+/** The book's sections in order, with their pages. The covers and the contents aren't sections. */
+function sections(p: PageProps) {
+  const found: { name: string; pages: PageProps['contents'] }[] = [];
+  for (const c of p.contents) {
+    if (c.section === c.title) continue;
+    const s = found.find((f) => f.name === c.section);
+    if (s) s.pages.push(c);
+    else found.push({ name: c.section, pages: [c] });
+  }
+  return found;
 }
 
 function Kicker({ p, children, colour }: { p: PageProps; children: ReactNode; colour?: string }) {
@@ -125,6 +180,10 @@ function Standfirst({ p, children, small }: { p: PageProps; children: ReactNode;
   return <p style={{ margin: 0, fontSize: small ? t.type.body : t.type.standfirst, lineHeight: t.lineHeight.snug, textWrap: 'pretty', overflowWrap: 'anywhere' }}>{children}</p>;
 }
 
+function Body({ p, children, colour }: { p: PageProps; children: ReactNode; colour?: string }) {
+  return <p style={{ margin: 0, maxWidth: `${p.tokens.measure}ch`, color: colour, textWrap: 'pretty', overflowWrap: 'anywhere' }}>{children}</p>;
+}
+
 /** An area of the plate, edge to edge, in one colour. Its text is readable on that colour. */
 function Field({ p, bg, flex = 1, children, style }: { p: PageProps; bg: string; flex?: number; children?: ReactNode; style?: CSSProperties }) {
   return (
@@ -144,6 +203,26 @@ function Corner({ p, children }: { p: PageProps; children: ReactNode }) {
     <div style={{ position: 'absolute', left: m, right: m, top: m * 0.75 }}>
       <Kicker p={p}>{children}</Kicker>
     </div>
+  );
+}
+
+/** A standard page: the plate, then its caption of title, standfirst and notes. */
+function Plate({ p, standfirst, notes, children, style }: { p: PageProps; standfirst: string; notes: ReactNode; children: ReactNode; style?: CSSProperties }) {
+  const t = p.tokens;
+  const tall = captionH(t) - 2 * t.space.margin;
+  return (
+    <Sheet p={p} rail={<Tabs p={p} />}>
+      <div style={{ height: plate(t).h, flex: 'none', display: 'flex', overflow: 'hidden', ...style }}>{children}</div>
+      <div style={{ flex: 1, minHeight: 0, padding: t.space.margin, display: 'grid', gridTemplateColumns: `${cols(t, 5)}px ${cols(t, 3)}px ${cols(t, 4)}px`, columnGap: t.grid.gutter }}>
+        <Headline p={p} size={fitText(p.title, cols(t, 5), tall, t.type.headline, t.lineHeight.tight)}>
+          {p.title}
+        </Headline>
+        <Standfirst p={p} small={standfirst.length > 130}>
+          {standfirst}
+        </Standfirst>
+        <div>{notes}</div>
+      </div>
+    </Sheet>
   );
 }
 
@@ -181,8 +260,47 @@ function Cover(p: PageProps) {
   );
 }
 
+function Contents(p: PageProps) {
+  const t = p.tokens;
+  const all = sections(p);
+  const colW = plate(t).w / all.length - 2 * t.space.md;
+  const numberW = t.type.caption * 2;
+  const titleW = colW - numberW - t.space.sm;
+  // Rows wrap in a short book and tighten to one line each in a long one (added pages).
+  const room = plate(t).h - 2 * t.space.margin - t.type.h2 - t.space.lg;
+  const most = Math.max(...all.map((s) => s.pages.length));
+  const longest = Math.max(...all.flatMap((s) => s.pages.map((c) => c.title.length)));
+  const rowH = room / most;
+  const roomy = rowH >= 2 * t.type.h3 * t.lineHeight.snug;
+  const size = roomy ? t.type.h3 : Math.min(t.type.h3, rowH / t.lineHeight.body, titleW / (longest * 0.66));
+  return (
+    <Plate
+      p={p}
+      standfirst={`Everything needed to use the ${p.client.name} brand consistently, in ${p.contents.length} pages.`}
+      notes={<Body p={p}>The tabs on the right edge show which part of the book you are in.</Body>}
+    >
+      {all.map((s, i) => (
+        <Field key={s.name} p={p} bg={p.colours[i % p.colours.length].hex} style={{ padding: `${t.space.margin}px ${t.space.md}px`, gap: t.space.lg }}>
+          <Headline p={p} size={t.type.h2}>
+            {s.name}
+          </Headline>
+          <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: roomy ? t.space.sm : 0 }}>
+            {s.pages.map((c) => (
+              <li key={c.number} style={{ display: 'flex', alignItems: 'baseline', gap: t.space.sm, fontSize: size, lineHeight: roomy ? t.lineHeight.snug : t.lineHeight.body, whiteSpace: roomy ? undefined : 'nowrap' }}>
+                <span style={{ width: numberW, flex: 'none', fontSize: Math.min(size, t.type.caption), fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{pad(c.number)}</span>
+                <span>{c.title}</span>
+              </li>
+            ))}
+          </ol>
+        </Field>
+      ))}
+    </Plate>
+  );
+}
+
 const pages: PageDef[] = [
   { id: 'cover', title: 'Cover', section: 'Cover', Page: Cover },
+  { id: 'contents', title: 'Contents', section: 'Contents', Page: Contents },
 ];
 
 const layouts: Template['layouts'] = {};
