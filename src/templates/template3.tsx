@@ -641,6 +641,66 @@ function TypographyPage(p: PageProps) {
   );
 }
 
+function TypeSizes(p: PageProps) {
+  const t = p.tokens;
+  const main = p.colours[0];
+  const { heading, body } = p.fonts;
+  const sizes = [
+    { name: 'Display', size: t.type.display, face: heading, use: 'Covers' },
+    { name: 'Headline', size: t.type.headline, face: heading, use: 'Page titles' },
+    { name: 'Subhead', size: t.type.h2, face: heading, use: 'Parts of a page' },
+    { name: 'Title', size: t.type.h3, face: heading, use: 'Short lists' },
+    { name: 'Standfirst', size: t.type.standfirst, face: body, use: 'Opening lines' },
+    { name: 'Body', size: t.type.body, face: body, use: 'Paragraphs' },
+    { name: 'Caption', size: t.type.caption, face: body, use: 'Labels' },
+  ];
+  const sample = 'Set the scene';
+  const half = plate(t).w / 2 - 2 * t.space.margin;
+  return (
+    <Plate
+      p={p}
+      standfirst="A fixed set of sizes keeps every page, post and slide consistent."
+      notes={
+        <Body p={p}>
+          Headings in {heading.name}, text in {body.name}. Sizes are in points for print; on screen, keep the same steps.
+        </Body>
+      }
+      style={{ flexDirection: 'column' }}
+    >
+      <Field p={p} bg={t.colour.tint} flex={3} style={{ paddingTop: t.space.margin * 0.75, justifyContent: 'space-between' }}>
+        <Kicker p={p}>Seven sizes on one line</Kicker>
+        <div style={{ display: 'grid', gridTemplateColumns: '2.6fr 1.3fr repeat(5, 1fr)', columnGap: t.space.sm, alignItems: 'baseline' }}>
+          {sizes.map((s) => (
+            <div key={s.name} style={{ fontFamily: s.face.stack, fontWeight: s.face.weight, fontSize: s.size, lineHeight: t.lineHeight.tight, letterSpacing: s.face === heading ? t.tracking.display : undefined }}>Aa</div>
+          ))}
+          {sizes.map((s) => (
+            <div key={s.name} style={{ paddingTop: t.space.md, lineHeight: t.lineHeight.snug }}>
+              <div style={{ fontWeight: 600 }}>{Math.round(s.size * 0.75)} pt</div>
+              <div>{s.name}</div>
+              <Caption p={p}>{s.use}</Caption>
+            </div>
+          ))}
+        </div>
+      </Field>
+      <Field p={p} bg={main.hex} flex={2} style={{ paddingTop: t.space.margin * 0.75, justifyContent: 'space-between' }}>
+        <Kicker p={p}>Four of them together</Kicker>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', columnGap: 2 * t.space.margin, alignItems: 'end' }}>
+          <Headline p={p} size={fitText(sample, half, 2 * t.type.headline, t.type.headline, t.lineHeight.tight)}>
+            {sample}
+          </Headline>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: t.space.sm }}>
+            <Standfirst p={p}>A standfirst sums up the page in a sentence or two.</Standfirst>
+            <Body p={p}>Body text carries the detail, at a size that is easy to read.</Body>
+            <Caption p={p} colour={main.text}>
+              Captions label pictures and small details.
+            </Caption>
+          </div>
+        </div>
+      </Field>
+    </Plate>
+  );
+}
+
 const pages: PageDef[] = [
   { id: 'cover', title: 'Cover', section: 'Cover', Page: Cover },
   { id: 'contents', title: 'Contents', section: 'Contents', Page: Contents },
@@ -651,6 +711,7 @@ const pages: PageDef[] = [
   { id: 'colours', title: 'Colour palette', section: 'Colour', Page: ColoursPage },
   { id: 'colours-in-use', title: 'Colours in use', section: 'Colour', Page: ColoursInUse },
   { id: 'typography', title: 'Typography', section: 'Type', Page: TypographyPage },
+  { id: 'type-sizes', title: 'Type sizes', section: 'Type', Page: TypeSizes },
 ];
 
 const layouts: Template['layouts'] = {};
