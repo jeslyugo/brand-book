@@ -66,7 +66,7 @@ type Action =
   | { type: 'setOrder'; order: string[] }
   | { type: 'removePage'; uid: string };
 
-function reducer(state: Client | null, action: Action): Client | null {
+export function reducer(state: Client | null, action: Action): Client | null {
   if (action.type === 'start') return action.client;
   if (action.type === 'clear' || !state) return null;
   const next = edit(state, action);
