@@ -7,7 +7,7 @@
 // the right edge as thumb tabs, with the open one in the main colour. Square corners
 // throughout; areas are told apart by colour, not by boxes or hairlines.
 import type { CSSProperties, ReactNode } from 'react';
-import { contrast, textOn } from '../lib/colour';
+import { contrast, rgbLabel, textOn } from '../lib/colour';
 import type { PageDef, PageProps, Template, TemplateTokens } from './types';
 import { LOGO_FILTER } from '../lib/logoVersions';
 
@@ -505,6 +505,39 @@ function Misuse(p: PageProps) {
   );
 }
 
+function ColoursPage(p: PageProps) {
+  const t = p.tokens;
+  const n = p.colours.length;
+  const parts = n + 1; // the main colour is twice as wide as the rest
+  const nameH = 3 * t.type.h2;
+  return (
+    <Plate
+      p={p}
+      standfirst={`${n} colours make up the ${p.client.name} palette. Always use these exact codes.`}
+      notes={<Body p={p}>Use HEX on screen: websites, posts and slides. Use RGB where an app asks for three numbers.</Body>}
+    >
+      {p.colours.map((c, i) => {
+        const wide = i === 0;
+        const room = (plate(t).w * (wide ? 2 : 1)) / parts - 2 * t.space.md;
+        return (
+          <Field key={i} p={p} bg={c.hex} flex={wide ? 2 : 1} style={{ padding: `${t.space.margin * 0.75}px ${t.space.md}px ${t.space.margin}px`, justifyContent: 'space-between' }}>
+            <Kicker p={p}>{wide ? 'Main colour' : `Colour ${i + 1}`}</Kicker>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: t.space.md }}>
+              <Headline p={p} size={fitText(c.name, room, nameH, wide ? t.type.headline : t.type.h2, t.lineHeight.tight)}>
+                {c.name}
+              </Headline>
+              <div style={{ fontVariantNumeric: 'tabular-nums' }}>
+                <div style={{ fontWeight: 600 }}>{c.hex}</div>
+                <div>{rgbLabel(c.hex)}</div>
+              </div>
+            </div>
+          </Field>
+        );
+      })}
+    </Plate>
+  );
+}
+
 const pages: PageDef[] = [
   { id: 'cover', title: 'Cover', section: 'Cover', Page: Cover },
   { id: 'contents', title: 'Contents', section: 'Contents', Page: Contents },
@@ -512,6 +545,7 @@ const pages: PageDef[] = [
   { id: 'construction', title: 'Logo construction', section: 'Logo', Page: Construction },
   { id: 'clear-space', title: 'Clear space and size', section: 'Logo', Page: ClearSpace },
   { id: 'misuse', title: 'Wrong ways to use the logo', section: 'Logo', Page: Misuse },
+  { id: 'colours', title: 'Colour palette', section: 'Colour', Page: ColoursPage },
 ];
 
 const layouts: Template['layouts'] = {};
