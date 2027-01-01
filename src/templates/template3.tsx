@@ -190,6 +190,10 @@ function Body({ p, children, colour }: { p: PageProps; children: ReactNode; colo
   return <p style={{ margin: 0, maxWidth: `${p.tokens.measure}ch`, color: colour, textWrap: 'pretty', overflowWrap: 'anywhere' }}>{children}</p>;
 }
 
+function Caption({ p, children, colour, style }: { p: PageProps; children: ReactNode; colour?: string; style?: CSSProperties }) {
+  return <div style={{ fontSize: p.tokens.type.caption, lineHeight: 1.4, color: colour ?? p.tokens.colour.muted, overflowWrap: 'anywhere', ...style }}>{children}</div>;
+}
+
 /** An area of the plate, edge to edge, in one colour. Its text is readable on that colour. */
 function Field({ p, bg, flex = 1, children, style }: { p: PageProps; bg: string; flex?: number; children?: ReactNode; style?: CSSProperties }) {
   return (
@@ -208,6 +212,21 @@ function Corner({ p, children }: { p: PageProps; children: ReactNode }) {
   return (
     <div style={{ position: 'absolute', left: m, right: m, top: m * 0.75 }}>
       <Kicker p={p}>{children}</Kicker>
+    </div>
+  );
+}
+
+/** Label and value pairs, in two columns. */
+function Notes({ p, rows }: { p: PageProps; rows: [string, ReactNode][] }) {
+  const t = p.tokens;
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', columnGap: t.grid.gutter, rowGap: t.space.sm }}>
+      {rows.map(([label, value]) => (
+        <div key={label} style={{ minWidth: 0, lineHeight: t.lineHeight.snug }}>
+          <Caption p={p}>{label}</Caption>
+          <div style={{ overflowWrap: 'anywhere' }}>{value}</div>
+        </div>
+      ))}
     </div>
   );
 }
@@ -333,10 +352,65 @@ function LogoPage(p: PageProps) {
   );
 }
 
+function Construction(p: PageProps) {
+  const t = p.tokens;
+  const { w, h } = plate(t);
+  const aspect = p.client.logo.aspect;
+  const box = fit(aspect, w * 0.52, h * 0.52);
+  const unit = box.h / 4; // x: a quarter of the logo's height
+  const across = box.w / unit;
+  const x0 = (w - box.w) / 2;
+  const y0 = (h - box.h) / 2;
+  // The logo's own grid, carried across the whole plate.
+  const grid: ReactNode[] = [];
+  for (let x = x0 % unit; x < w; x += unit) grid.push(<line key={`v${x}`} x1={x} y1={0} x2={x} y2={h} />);
+  for (let y = y0 % unit; y < h; y += unit) grid.push(<line key={`h${y}`} x1={0} y1={y} x2={w} y2={y} />);
+  const label = (x: number, y: number, text: string) => (
+    <g>
+      <rect x={x - t.space.md} y={y - t.type.body} width={2 * t.space.md} height={2 * t.type.body} fill={t.colour.guide} />
+      <text x={x} y={y} textAnchor="middle" dominantBaseline="central" fill={t.colour.light} fontSize={t.type.body} fontWeight={600} fontFamily="inherit">
+        {text}
+      </text>
+    </g>
+  );
+  return (
+    <Plate
+      p={p}
+      standfirst="The logo sits on a simple grid. Keeping its proportions keeps it recognisable at every size."
+      notes={
+        <Notes
+          p={p}
+          rows={[
+            ['Grid unit', 'x = ¼ of the height'],
+            ['Height', '4x'],
+            ['Width', `${across.toFixed(1)}x`],
+            ['Proportion', `${aspect.toFixed(2)} : 1`],
+          ]}
+        />
+      }
+    >
+      <Field p={p} bg={t.colour.tint} style={{ padding: 0, ...centred }}>
+        <svg width={w} height={h} style={{ position: 'absolute', inset: 0 }} aria-hidden="true">
+          <g stroke={t.colour.guide} strokeWidth={0.75} opacity={0.28}>
+            {grid}
+          </g>
+        </svg>
+        <Logo p={p} w={box.w} h={box.h} style={{ position: 'relative' }} />
+        <svg width={w} height={h} style={{ position: 'absolute', inset: 0 }} aria-hidden="true">
+          <rect x={x0} y={y0} width={box.w} height={box.h} fill="none" stroke={t.colour.guide} strokeWidth={1.5} />
+          {label(x0 + box.w / 2, y0 - unit, `${across.toFixed(1)}x`)}
+          {label(x0 + box.w + unit, y0 + box.h / 2, '4x')}
+        </svg>
+      </Field>
+    </Plate>
+  );
+}
+
 const pages: PageDef[] = [
   { id: 'cover', title: 'Cover', section: 'Cover', Page: Cover },
   { id: 'contents', title: 'Contents', section: 'Contents', Page: Contents },
   { id: 'logo', title: 'The logo', section: 'Logo', Page: LogoPage },
+  { id: 'construction', title: 'Logo construction', section: 'Logo', Page: Construction },
 ];
 
 const layouts: Template['layouts'] = {};
