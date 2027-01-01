@@ -15,7 +15,7 @@ import { LOGO_FILTER } from '../lib/logoVersions';
 const tokens: TemplateTokens = {
   page: { width: 1123, height: 794 }, // A4 landscape at 96 dpi
   grid: { columns: 12, gutter: 20 },
-  colour: { light: '#FFFFFF', dark: '#14171F', muted: '#5A5F6B', line: '#C9CDD6', tint: '#ECEEF2', guide: '#08734B' },
+  colour: { light: '#F6F7F9', dark: '#14171F', muted: '#5A5F6B', line: '#BFC4CF', tint: '#E2E5EB', guide: '#08734B' },
   space: { xs: 6, sm: 12, md: 20, lg: 28, xl: 48, margin: 36 },
   type: { display: 132, headline: 54, h2: 32, h3: 20, standfirst: 17, body: 13, caption: 11, kicker: 11 },
   lineHeight: { tight: 1, snug: 1.35, body: 1.5 },
@@ -722,7 +722,7 @@ function BusinessCard(p: PageProps) {
           rows={[
             ['Size', '85 × 55 mm, 3 mm bleed'],
             ['Type', '7–8 pt, name in the headline font'],
-            ['Front', 'Full-colour logo on white'],
+            ['Front', 'Full-colour logo on a light ground'],
             ['Back', `One-colour logo on ${main.name}`],
           ]}
         />

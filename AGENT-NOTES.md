@@ -1,3 +1,58 @@
+# Agent notes: template 3
+
+Branch: `agent/template-3` (pushed to GitHub, started from `stage-2`, which matches `main`). Not merged, so the live site still has templates 1 and 2 only.
+
+## Read this first
+
+**The Choose template step doesn't exist yet, on any branch.** It is part of stage 2, checkpoint 3. Template 3 is in the shared template list (`src/templates/index.ts`), so it shows in the template chooser the app has today: the Template 1 / 2 / 3 switch in the editor header. If the new step reads that same list, as the switch does, template 3 will appear there with no extra work. I didn't build the step, because you asked to review checkpoint 3 on its own.
+
+## What I did
+
+- **`src/templates/template3.tsx`**: one file with template 3's own tokens, the same 13 pages as templates 1 and 2 (same ids, titles, sections and order), and its look for Letterhead, Email signature and Logo on colour.
+  - **Its look:** a book of plates. Each page is a picture area running off the edges, with the title and notes underneath like a caption. The sections run down the right edge as thumb tabs, with the open one in the main colour. Square corners, no boxes.
+  - **How it differs:** template 1 is airy and editorial with the title on top; template 2 is rounded modules with the title on the left.
+  - **Fonts:** only the client's chosen pair, all bundled. No new fonts.
+- **`/preview`** (`src/dev/Preview.tsx`): the real editor with a made-up client. No sign-in, nothing saved, and only in `npm run dev`; the built app leaves it out. The options are listed at the top of that file.
+- **Small changes to make that work:** `src/main.tsx` opens `/preview` in dev, and `src/state.ts` exports its reducer.
+- **Templates 1 and 2 are unchanged.**
+- **Commits:** one per page, each pushed.
+- **Fixed after looking:** the paper was pure white, so the page's edge vanished against the app's white card. It is now a cool off-white.
+
+## Stage 1 checks, with template 3 on /preview
+
+| Check | Result |
+| --- | --- |
+| SVG logo: its fill colours are suggested | Pass, with a real file upload |
+| PNG logo: see-through and near-white ignored, similar colours grouped | Pass: two close greens, a near-white and a yellow gave one green and the yellow |
+| Changing a colour updates every page using it | Pass, all 13 pages |
+| Text on a dark colour turns light | Pass, and back to dark on a pale colour |
+| A font pair reaches every page and the PDF | Pass |
+| The PDF has every page, the same fonts, no blank pages | Pass: PDFs of 13, 16 and 25 pages |
+| On a phone it loads and every step can be reached | Loads at 375 px with the switch and controls in view. The uploads and edits above were done at 1440 px, not repeated at 375 px |
+
+Also checked:
+- **Text fit:** a script measured every line of text on 534 pages for clipping and overlap. It covered all six font pairs, a long name, accents (Àdùn & Ọmọ), 2 to 5 colours, a near-white main colour, and a full book (12 added pages with the longest text allowed). No faults. I broke some pages on purpose to confirm the script notices clipping.
+- **Screens:** 1440, 1280, 1024, 768 and 375 px, with nothing running off the side.
+- **PNG pages:** the zip has all 16 pages of a 16-page book.
+- **Templates 1 and 2** still make their PDFs.
+- **Build and secrets:** the build passes, and there are no secret keys in the code or the build.
+
+## What I couldn't check
+
+- **Vercel.** The PDF and PNGs were only made on the laptop. The server code is unchanged.
+- **Signed in.** I didn't use an account, so saving and reopening a template 3 brand is untested. It uses the same saving as templates 1 and 2.
+- **Your own clients' logos,** and a print on paper.
+
+## What you must check on Saturday
+
+1. Run `git checkout agent/template-3`, then `npm run dev`, and open http://localhost:5173/preview.
+2. Page through the book and decide if you like the look. That's the one thing I can't judge for you. `http://localhost:5173/preview?sheet` shows every page at once.
+3. On **Wrong ways to use the logo**, see if "Don't place it where it gets lost" makes sense. It puts the logo on the main colour, so it only looks lost when the logo and that colour are close. Templates 1 and 2 do the same.
+4. Open http://localhost:5173, sign in, open a real client, switch to Template 3, and download the PDF. Then go to All brands and open it again: it should still be on Template 3.
+5. If you're happy, merge `agent/template-3`, download one PDF from the live site, and change "Two templates" to "Three templates" in CLAUDE.md.
+
+---
+
 # Agent notes: template 2
 
 Branch: `agent/template-2` (pushed to GitHub). Not merged into `main`, so the live site still shows template 1 only.

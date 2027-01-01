@@ -6,6 +6,8 @@
 //   /preview?template=template-1     another template
 //   /preview?pair=syne-manrope       another font pair
 //   /preview?added                   with one of each ready-made layout added
+//   /preview?stress                  the most a book can hold: 12 added pages, longest text
+//   /preview?json                    the client as the PDF route takes it
 //   /preview?sheet                   every page of the book at once
 // "All brands" there opens New client, to try a logo upload.
 import { useReducer } from 'react';
@@ -16,7 +18,7 @@ import { NewClient } from '../screens/NewClient';
 import { newClient, reducer, type Client } from '../state';
 import { TEMPLATES, findTemplate } from '../templates';
 import { composeBook } from '../templates/compose';
-import { LAYOUTS, starterFields } from '../templates/layouts';
+import { LAYOUTS, MAX_ADDED_PAGES, starterFields } from '../templates/layouts';
 import { resolveColours } from '../templates/resolve';
 
 const svg = (w: number, h: number, body: string) => ({
@@ -42,6 +44,7 @@ const CLIENTS: Record<string, { name: string; logo: Client['logo']; colours: str
   tide: { name: 'Tidel Coffee', logo: wide('#17324D', '#F2684A'), colours: ['#17324D', '#F2684A', '#BFD8D2'] },
   long: { name: 'Northwold & Abernathy Landscape Architects', logo: tall('#2F5D3A', '#E9B44C'), colours: ['#E9B44C', '#2F5D3A', '#F6F3EA', '#9C3D2E', '#1D1D1B'], pairId: 'syne-manrope' },
   two: { name: 'Oko', logo: tall('#111111', '#6B4EE6'), colours: ['#6B4EE6', '#F4F1EA'], pairId: 'space-inter' },
+  pale: { name: 'Àdùn & Ọmọ', logo: wide('#8A4B08', '#F7D154'), colours: ['#FDFBF5', '#F7D154', '#8A4B08', '#C7C7C7'], pairId: 'playfair-source' },
 };
 
 const query = new URLSearchParams(window.location.search);
@@ -55,10 +58,21 @@ function madeUp(): Client {
     templateId: query.get('template') ?? TEMPLATES[TEMPLATES.length - 1].id,
   };
   if (query.has('added')) client.added = LAYOUTS.map((l) => ({ uid: l.id, layoutId: l.id, fields: starterFields(l, client) }));
+  if (query.has('stress'))
+    client.added = Array.from({ length: MAX_ADDED_PAGES }, (_, i) => {
+      const l = LAYOUTS[i % LAYOUTS.length];
+      const fill = (max: number) => 'Everyone who writes for the brand starts here and keeps to it. '.repeat(4).slice(0, max).trim();
+      return { uid: `${l.id}-${i}`, layoutId: l.id, fields: Object.fromEntries(l.fields.map((f) => [f.key, f.kind === 'list' ? Array(3).fill(fill(Math.floor(f.max / 3) - 1)).join('\n') : fill(f.max)])) };
+    });
   return client;
 }
 
 export function Preview() {
+  if (query.has('json')) return <pre id="json">{JSON.stringify({ client: madeUp() })}</pre>;
+  return <Book />;
+}
+
+function Book() {
   // The same reducer as the app, without the saving around it (useClient).
   const [client, dispatch] = useReducer(reducer, null, madeUp);
   if (!client) return <NewClient dispatch={dispatch} />;
