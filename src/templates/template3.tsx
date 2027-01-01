@@ -9,6 +9,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { contrast, textOn } from '../lib/colour';
 import type { PageDef, PageProps, Template, TemplateTokens } from './types';
+import { LOGO_FILTER } from '../lib/logoVersions';
 
 const tokens: TemplateTokens = {
   page: { width: 1123, height: 794 }, // A4 landscape at 96 dpi
@@ -64,6 +65,11 @@ function fitText(text: string, w: number, h: number, max: number, leading: numbe
     if (fits && rows * size * leading <= h) return size;
   }
   return 8;
+}
+
+/** A one-colour logo (white or black) that reads on this background. */
+function monoFilter(p: PageProps, bg: string) {
+  return textOn(bg, p.tokens.colour.light, p.tokens.colour.dark).isLight ? LOGO_FILTER.white : LOGO_FILTER.black;
 }
 
 /** The template's light or dark text, whichever reads better on this background. */
@@ -298,9 +304,39 @@ function Contents(p: PageProps) {
   );
 }
 
+function LogoPage(p: PageProps) {
+  const t = p.tokens;
+  const main = p.colours[0];
+  const { w, h } = plate(t);
+  const big = fit(p.client.logo.aspect, w * 0.36, h * 0.5);
+  const small = fit(p.client.logo.aspect, w * 0.16, h * 0.24);
+  return (
+    <Plate
+      p={p}
+      standfirst="The logo is the brand’s signature. Use the supplied files exactly as they are."
+      notes={<Body p={p}>On a colour, use the logo in one colour: white or black, whichever is easier to see. Never redraw, recolour, stretch or rotate it.</Body>}
+    >
+      <Field p={p} bg={t.colour.tint} flex={2} style={centred}>
+        <Corner p={p}>Full colour, on a light ground</Corner>
+        <Logo p={p} w={big.w} h={big.h} />
+      </Field>
+      {[
+        { bg: main.hex, label: `One colour, on ${main.name}` },
+        { bg: t.colour.dark, label: 'One colour, on dark' },
+      ].map((v) => (
+        <Field key={v.label} p={p} bg={v.bg} style={centred}>
+          <Corner p={p}>{v.label}</Corner>
+          <Logo p={p} w={small.w} h={small.h} filter={monoFilter(p, v.bg)} />
+        </Field>
+      ))}
+    </Plate>
+  );
+}
+
 const pages: PageDef[] = [
   { id: 'cover', title: 'Cover', section: 'Cover', Page: Cover },
   { id: 'contents', title: 'Contents', section: 'Contents', Page: Contents },
+  { id: 'logo', title: 'The logo', section: 'Logo', Page: LogoPage },
 ];
 
 const layouts: Template['layouts'] = {};
