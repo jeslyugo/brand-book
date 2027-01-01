@@ -763,6 +763,59 @@ function BusinessCard(p: PageProps) {
   );
 }
 
+function SocialPost(p: PageProps) {
+  const t = p.tokens;
+  const main = p.colours[0];
+  const second = p.colours[1] ?? main;
+  const name = p.client.name.replace(/[.!?]+$/, '');
+  // Post, story and link picture share one foot, at their true proportions.
+  const gap = t.space.lg;
+  const tall = plate(t).h - 2 * t.space.margin - t.type.kicker * 1.4 - t.space.sm;
+  const room = plate(t).w - 2 * t.space.margin - 2 * gap;
+  const post = Math.min(tall * 0.84, (room - tall * (9 / 16)) * 0.48);
+  const linkW = room - post - tall * (9 / 16);
+  const formats = [
+    { label: 'Post · 1080 × 1080 px', w: post, h: post, ground: main, text: `Hello from ${name}.`, max: t.type.headline },
+    { label: 'Story · 1080 × 1920 px', w: tall * (9 / 16), h: tall, ground: second, text: 'Coming soon.', max: t.type.headline },
+    { label: 'Link picture · 1200 × 630 px', w: linkW, h: linkW * (630 / 1200), ground: main, text: 'Come and see what’s new.', max: t.type.h2 },
+  ];
+  return (
+    <Plate
+      p={p}
+      standfirst="One message per picture, one brand colour behind it, and the logo at the top."
+      notes={
+        <Notes
+          p={p}
+          rows={[
+            ['Posts', `${main.name} behind, one headline`],
+            ['Stories', `${second.name} behind`],
+            ['Logo', 'One colour, top left'],
+            ['Type', `Headlines in ${p.fonts.heading.name}`],
+          ]}
+        />
+      }
+    >
+      <Field p={p} bg={t.colour.tint} style={{ flexDirection: 'row', alignItems: 'flex-end', gap }}>
+        {formats.map((f) => {
+          const inner = f.w - 2 * t.space.md;
+          const mark = fit(p.client.logo.aspect, inner * 0.5, f.h * 0.16);
+          return (
+            <div key={f.label} style={{ flex: 'none', display: 'flex', flexDirection: 'column', gap: t.space.sm }}>
+              <div style={{ width: f.w, height: f.h, boxSizing: 'border-box', padding: t.space.md, background: f.ground.hex, color: f.ground.text, boxShadow: edge(p, f.ground.hex), display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                <Logo p={p} w={mark.w} h={mark.h} filter={monoFilter(p, f.ground.hex)} />
+                <Headline p={p} size={fitText(f.text, inner, f.h - mark.h - 3 * t.space.md, f.max, t.lineHeight.tight)}>
+                  {f.text}
+                </Headline>
+              </div>
+              <Kicker p={p}>{f.label}</Kicker>
+            </div>
+          );
+        })}
+      </Field>
+    </Plate>
+  );
+}
+
 const pages: PageDef[] = [
   { id: 'cover', title: 'Cover', section: 'Cover', Page: Cover },
   { id: 'contents', title: 'Contents', section: 'Contents', Page: Contents },
@@ -775,6 +828,7 @@ const pages: PageDef[] = [
   { id: 'typography', title: 'Typography', section: 'Type', Page: TypographyPage },
   { id: 'type-sizes', title: 'Type sizes', section: 'Type', Page: TypeSizes },
   { id: 'business-card', title: 'Business card', section: 'In use', Page: BusinessCard },
+  { id: 'social-post', title: 'Social post', section: 'In use', Page: SocialPost },
 ];
 
 const layouts: Template['layouts'] = {};
