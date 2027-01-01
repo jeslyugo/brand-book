@@ -38,6 +38,9 @@ const cols = (t: TemplateTokens, n: number) => {
   const one = (plate(t).w - 2 * t.space.margin - (t.grid.columns - 1) * t.grid.gutter) / t.grid.columns;
   return n * one + (n - 1) * t.grid.gutter;
 };
+/** A millimetre at the page's own size. */
+const mm = (t: TemplateTokens) => t.page.width / 297;
+
 /** Fits a logo of this proportion inside a box. */
 function fit(aspect: number, maxW: number, maxH: number) {
   const w = Math.min(maxW, maxH * aspect);
@@ -406,11 +409,67 @@ function Construction(p: PageProps) {
   );
 }
 
+function ClearSpace(p: PageProps) {
+  const t = p.tokens;
+  const { w, h } = plate(t);
+  const aspect = p.client.logo.aspect;
+  const box = fit(aspect, w * 0.36, h * 0.4);
+  const x = box.h * t.logo.clearSpace;
+  const share = `${Math.round(t.logo.clearSpace * 100)}% of the logo’s height`;
+  const side = (style: CSSProperties) => (
+    <span style={{ position: 'absolute', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: t.type.body, fontWeight: 600, lineHeight: 1, color: t.colour.guide, ...style }}>x</span>
+  );
+  const sizes = [
+    { label: `In print, ${t.logo.minPrintMm} mm wide`, w: t.logo.minPrintMm * mm(t) },
+    { label: `On screen, ${t.logo.minScreenPx} px wide`, w: t.logo.minScreenPx },
+  ];
+  return (
+    <Plate
+      p={p}
+      standfirst="Give the logo room to breathe, and never use it smaller than it can be read."
+      notes={
+        <Notes
+          p={p}
+          rows={[
+            ['Clear space', `x = ${share}, on every side`],
+            ['In print', `At least ${t.logo.minPrintMm} mm wide`],
+            ['On screen', `At least ${t.logo.minScreenPx} px wide`],
+            ['Any smaller', 'Details fill in and the logo stops reading'],
+          ]}
+        />
+      }
+    >
+      <Field p={p} bg={t.colour.tint} flex={2} style={centred}>
+        <Corner p={p}>Clear space</Corner>
+        <div style={{ position: 'relative', padding: x, background: `${t.colour.guide}2E` }}>
+          <div style={{ background: t.colour.tint }}>
+            <Logo p={p} w={box.w} h={box.h} />
+          </div>
+          {side({ top: 0, left: 0, right: 0, height: x })}
+          {side({ bottom: 0, left: 0, right: 0, height: x })}
+          {side({ left: 0, top: 0, bottom: 0, width: x })}
+          {side({ right: 0, top: 0, bottom: 0, width: x })}
+        </div>
+      </Field>
+      <Field p={p} bg={t.colour.light} style={{ justifyContent: 'center', gap: t.space.xl }}>
+        <Corner p={p}>Smallest sizes, at true size on A4</Corner>
+        {sizes.map((s) => (
+          <div key={s.label} style={{ display: 'flex', flexDirection: 'column', gap: t.space.sm }}>
+            <Logo p={p} w={s.w} h={s.w / aspect} />
+            <Caption p={p}>{s.label}</Caption>
+          </div>
+        ))}
+      </Field>
+    </Plate>
+  );
+}
+
 const pages: PageDef[] = [
   { id: 'cover', title: 'Cover', section: 'Cover', Page: Cover },
   { id: 'contents', title: 'Contents', section: 'Contents', Page: Contents },
   { id: 'logo', title: 'The logo', section: 'Logo', Page: LogoPage },
   { id: 'construction', title: 'Logo construction', section: 'Logo', Page: Construction },
+  { id: 'clear-space', title: 'Clear space and size', section: 'Logo', Page: ClearSpace },
 ];
 
 const layouts: Template['layouts'] = {};
