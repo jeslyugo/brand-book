@@ -701,6 +701,68 @@ function TypeSizes(p: PageProps) {
   );
 }
 
+function BusinessCard(p: PageProps) {
+  const t = p.tokens;
+  const main = p.colours[0];
+  const second = p.colours[1] ?? main;
+  const cardW = cols(t, 5);
+  const cardH = cardW * (55 / 85);
+  const front = fit(p.client.logo.aspect, cardW * 0.42, cardH * 0.26);
+  const back = fit(p.client.logo.aspect, cardW * 0.5, cardH * 0.46);
+  const card: CSSProperties = { width: cardW, height: cardH, boxSizing: 'border-box', padding: t.space.lg, display: 'flex' };
+  const ink = inkOn(p, second.hex);
+  return (
+    <Plate
+      p={p}
+      standfirst="Front and back, at 85 × 55 mm. The front carries the details; the back carries the brand."
+      notes={
+        <Notes
+          p={p}
+          rows={[
+            ['Size', '85 × 55 mm, 3 mm bleed'],
+            ['Type', '7–8 pt, name in the headline font'],
+            ['Front', 'Full-colour logo on white'],
+            ['Back', `One-colour logo on ${main.name}`],
+          ]}
+        />
+      }
+    >
+      <Field p={p} bg={second.hex} style={{ flexDirection: 'row', gap: t.space.xl, ...centred }}>
+        {/* The pair steps down the plate, front first. */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: t.space.sm, marginBottom: 2 * t.space.xl }}>
+          <div style={{ ...card, background: t.colour.light, color: t.colour.dark, boxShadow: contrast(second.hex, t.colour.light) < 1.3 ? `0 0 0 1px ${t.colour.line}` : undefined, flexDirection: 'column', justifyContent: 'space-between' }}>
+            <Logo p={p} w={front.w} h={front.h} />
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: t.space.sm, fontSize: t.type.caption, lineHeight: t.lineHeight.snug }}>
+              <div>
+                <Headline p={p} size={t.type.h3}>
+                  Full Name
+                </Headline>
+                <div style={{ marginTop: t.space.xs }}>Job title</div>
+              </div>
+              <div style={{ textAlign: 'right' }}>
+                name@company.com
+                <br />
+                000 000 0000
+              </div>
+            </div>
+          </div>
+          <Kicker p={p} colour={ink}>
+            Front
+          </Kicker>
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: t.space.sm, marginTop: 2 * t.space.xl }}>
+          <div style={{ ...card, background: main.hex, boxShadow: contrast(second.hex, main.hex) < 1.3 ? `0 0 0 1px ${ink}40` : undefined, ...centred }}>
+            <Logo p={p} w={back.w} h={back.h} filter={monoFilter(p, main.hex)} />
+          </div>
+          <Kicker p={p} colour={ink}>
+            Back
+          </Kicker>
+        </div>
+      </Field>
+    </Plate>
+  );
+}
+
 const pages: PageDef[] = [
   { id: 'cover', title: 'Cover', section: 'Cover', Page: Cover },
   { id: 'contents', title: 'Contents', section: 'Contents', Page: Contents },
@@ -712,6 +774,7 @@ const pages: PageDef[] = [
   { id: 'colours-in-use', title: 'Colours in use', section: 'Colour', Page: ColoursInUse },
   { id: 'typography', title: 'Typography', section: 'Type', Page: TypographyPage },
   { id: 'type-sizes', title: 'Type sizes', section: 'Type', Page: TypeSizes },
+  { id: 'business-card', title: 'Business card', section: 'In use', Page: BusinessCard },
 ];
 
 const layouts: Template['layouts'] = {};
