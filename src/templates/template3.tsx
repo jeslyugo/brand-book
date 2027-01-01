@@ -8,7 +8,7 @@
 // throughout; areas are told apart by colour, not by boxes or hairlines.
 import type { CSSProperties, ReactNode } from 'react';
 import { contrast, rgbLabel, textOn } from '../lib/colour';
-import type { PageDef, PageProps, Template, TemplateTokens } from './types';
+import type { PageDef, PageProps, ResolvedColour, Template, TemplateTokens } from './types';
 import { LOGO_FILTER } from '../lib/logoVersions';
 
 const tokens: TemplateTokens = {
@@ -77,6 +77,16 @@ function monoFilter(p: PageProps, bg: string) {
 
 /** The template's light or dark text, whichever reads better on this background. */
 const inkOn = (p: PageProps, bg: string) => textOn(bg, p.tokens.colour.light, p.tokens.colour.dark).colour;
+
+/** The best text colour for a background: another brand colour if it reads well, else light or dark. */
+function bestText(p: PageProps, bg: ResolvedColour): { name: string; hex: string; ratio: number } {
+  const brand = p.colours
+    .filter((c) => c.hex !== bg.hex)
+    .map((c) => ({ name: c.name, hex: c.hex, ratio: contrast(bg.hex, c.hex) }))
+    .sort((a, b) => b.ratio - a.ratio)[0];
+  if (brand && brand.ratio >= 4.5) return brand;
+  return { name: bg.text === p.tokens.colour.light ? 'Light' : 'Dark', hex: bg.text, ratio: bg.ratio };
+}
 
 /** A hairline on colours too close to the paper to see their edge. */
 function edge(p: PageProps, hex: string): string | undefined {
@@ -538,6 +548,59 @@ function ColoursPage(p: PageProps) {
   );
 }
 
+/** How much of a page each colour takes, in whole per cents that add up to 100. */
+const SHARES: Record<number, number[]> = { 2: [60, 40], 3: [60, 25, 15], 4: [60, 25, 8, 7], 5: [60, 25, 5, 5, 5] };
+
+function ColoursInUse(p: PageProps) {
+  const t = p.tokens;
+  const shares = SHARES[p.colours.length] ?? p.colours.map(() => 100 / p.colours.length);
+  const strip: CSSProperties = { background: t.colour.light, padding: `${t.space.sm}px ${t.space.margin}px`, flex: 'none' };
+  return (
+    <Plate
+      p={p}
+      standfirst="How much of each colour to use, and which pairs keep text easy to read."
+      notes={<Body p={p}>Text needs a contrast of at least 4.5 : 1 to be easy to read. Large headlines can go down to 3 : 1.</Body>}
+      style={{ flexDirection: 'column' }}
+    >
+      <div style={strip}>
+        <Kicker p={p}>How much: the share of a page, a post or a slide</Kicker>
+      </div>
+      <div style={{ flex: '2 1 0', display: 'flex', minHeight: 0 }}>
+        {p.colours.map((c, i) => (
+          <Field key={i} p={p} bg={c.hex} flex={shares[i]} style={{ padding: `${t.space.md}px 0 ${t.space.md}px ${i === 0 ? t.space.margin : t.space.sm}px`, justifyContent: 'flex-end' }}>
+            <Headline p={p} size={i === 0 ? t.type.headline : t.type.h3}>
+              {Math.round(shares[i])}%
+            </Headline>
+          </Field>
+        ))}
+      </div>
+      <div style={strip}>
+        <Kicker p={p}>Which pairs: the best text colour on each one</Kicker>
+      </div>
+      <div style={{ flex: '3 1 0', display: 'flex', minHeight: 0 }}>
+        {p.colours.map((c, i) => {
+          const fg = bestText(p, c);
+          return (
+            <Field key={i} p={p} bg={c.hex} style={{ color: fg.hex, padding: `${t.space.md}px ${t.space.md}px ${t.space.md}px ${i === 0 ? t.space.margin : t.space.md}px`, justifyContent: 'space-between' }}>
+              <Headline p={p} size={t.type.headline * 1.5}>
+                Aa
+              </Headline>
+              <div>
+                <Kicker p={p}>
+                  {fg.name} on {c.name}
+                </Kicker>
+                <Caption p={p} colour={fg.hex}>
+                  Contrast {fg.ratio.toFixed(1)} : 1
+                </Caption>
+              </div>
+            </Field>
+          );
+        })}
+      </div>
+    </Plate>
+  );
+}
+
 const pages: PageDef[] = [
   { id: 'cover', title: 'Cover', section: 'Cover', Page: Cover },
   { id: 'contents', title: 'Contents', section: 'Contents', Page: Contents },
@@ -546,6 +609,7 @@ const pages: PageDef[] = [
   { id: 'clear-space', title: 'Clear space and size', section: 'Logo', Page: ClearSpace },
   { id: 'misuse', title: 'Wrong ways to use the logo', section: 'Logo', Page: Misuse },
   { id: 'colours', title: 'Colour palette', section: 'Colour', Page: ColoursPage },
+  { id: 'colours-in-use', title: 'Colours in use', section: 'Colour', Page: ColoursInUse },
 ];
 
 const layouts: Template['layouts'] = {};
