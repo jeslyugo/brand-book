@@ -464,12 +464,54 @@ function ClearSpace(p: PageProps) {
   );
 }
 
+function Misuse(p: PageProps) {
+  const t = p.tokens;
+  const main = p.colours[0];
+  const { w, h } = plate(t);
+  const s = fit(p.client.logo.aspect, w * 0.15, h * 0.17);
+  const cases: { label: string; bg?: string; logo?: CSSProperties; filter?: string }[] = [
+    { label: 'Don’t stretch or squash it', logo: { transform: 'scaleX(1.5)' } },
+    { label: 'Don’t rotate it', logo: { transform: 'rotate(-16deg)' } },
+    { label: 'Don’t change its colours', filter: 'hue-rotate(150deg) saturate(1.4)' },
+    { label: 'Don’t add shadows or effects', filter: `drop-shadow(6px 8px 4px ${t.colour.dark}80)` },
+    { label: 'Don’t place it where it gets lost', bg: main.hex, logo: { opacity: 0.85 } },
+    { label: 'Don’t crop it' },
+  ];
+  return (
+    <Plate
+      p={p}
+      standfirst="Each of these weakens the logo. If something looks off, go back to the original files."
+      notes={<Body p={p}>Need a version you don’t have? Ask for it. A new file made properly takes less time than putting a bad one right.</Body>}
+      style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gridTemplateRows: 'repeat(2, minmax(0, 1fr))' }}
+    >
+      {cases.map((c, i) => {
+        const crop = i === cases.length - 1;
+        return (
+          // A chequerboard of the two quiet grounds keeps the six apart without lines.
+          <Field key={c.label} p={p} bg={c.bg ?? (i % 2 ? t.colour.light : t.colour.tint)} style={{ boxShadow: undefined, ...centred }}>
+            <div style={{ position: 'absolute', left: t.space.md, right: t.space.md, top: t.space.md, display: 'flex', alignItems: 'center', gap: t.space.sm }}>
+              <svg width={t.type.body} height={t.type.body} viewBox="0 0 12 12" aria-hidden="true" style={{ flex: 'none' }}>
+                <path d="M1 1l10 10M11 1L1 11" stroke="currentColor" strokeWidth="2.4" />
+              </svg>
+              <Kicker p={p}>{c.label}</Kicker>
+            </div>
+            <div style={{ marginTop: t.space.md, ...(crop ? { width: s.w * 0.62, height: s.h * 0.72, overflow: 'hidden', outline: `1.5px dashed ${t.colour.muted}` } : {}) }}>
+              <Logo p={p} w={s.w} h={s.h} filter={c.filter} style={c.logo} />
+            </div>
+          </Field>
+        );
+      })}
+    </Plate>
+  );
+}
+
 const pages: PageDef[] = [
   { id: 'cover', title: 'Cover', section: 'Cover', Page: Cover },
   { id: 'contents', title: 'Contents', section: 'Contents', Page: Contents },
   { id: 'logo', title: 'The logo', section: 'Logo', Page: LogoPage },
   { id: 'construction', title: 'Logo construction', section: 'Logo', Page: Construction },
   { id: 'clear-space', title: 'Clear space and size', section: 'Logo', Page: ClearSpace },
+  { id: 'misuse', title: 'Wrong ways to use the logo', section: 'Logo', Page: Misuse },
 ];
 
 const layouts: Template['layouts'] = {};
