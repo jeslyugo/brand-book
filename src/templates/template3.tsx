@@ -816,6 +816,25 @@ function SocialPost(p: PageProps) {
   );
 }
 
+function BackCover(p: PageProps) {
+  const t = p.tokens;
+  const main = p.colours[0];
+  const logo = fit(p.client.logo.aspect, plate(t).w * 0.4, t.page.height * 0.32);
+  return (
+    <Sheet p={p} rail={<ColourTabs p={p} />}>
+      <Field p={p} bg={main.hex} style={{ justifyContent: 'space-between' }}>
+        <Logo p={p} w={logo.w} h={logo.h} filter={monoFilter(p, main.hex)} />
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: t.grid.gutter }}>
+          <Headline p={p} size={fitText(p.client.name, cols(t, 9), 2 * t.type.h2, t.type.h2, t.lineHeight.tight)}>
+            {p.client.name}
+          </Headline>
+          <Kicker p={p}>Edition {new Date().getFullYear()}</Kicker>
+        </div>
+      </Field>
+    </Sheet>
+  );
+}
+
 const pages: PageDef[] = [
   { id: 'cover', title: 'Cover', section: 'Cover', Page: Cover },
   { id: 'contents', title: 'Contents', section: 'Contents', Page: Contents },
@@ -829,6 +848,7 @@ const pages: PageDef[] = [
   { id: 'type-sizes', title: 'Type sizes', section: 'Type', Page: TypeSizes },
   { id: 'business-card', title: 'Business card', section: 'In use', Page: BusinessCard },
   { id: 'social-post', title: 'Social post', section: 'In use', Page: SocialPost },
+  { id: 'back-cover', title: 'Back cover', section: 'Back cover', Page: BackCover },
 ];
 
 const layouts: Template['layouts'] = {};
