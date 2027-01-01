@@ -9,6 +9,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { contrast, rgbLabel, textOn } from '../lib/colour';
 import type { PageDef, PageProps, ResolvedColour, Template, TemplateTokens } from './types';
+import { fieldText, findLayout, lines } from './layouts';
 import { LOGO_FILTER } from '../lib/logoVersions';
 
 const tokens: TemplateTokens = {
@@ -835,6 +836,174 @@ function BackCover(p: PageProps) {
   );
 }
 
+/* ---------- Ready-made layouts (src/templates/layouts.ts), in this template's look ---------- */
+
+/** An added page's text for one field, or its starter if it's been cleared. */
+function field(p: PageProps, layoutId: string) {
+  const spec = findLayout(layoutId)!;
+  return (key: string) => fieldText(spec, p.fields, key, p.client);
+}
+
+/** Bars standing in for running text on a mock-up. */
+function TextLines({ p, widths }: { p: PageProps; widths: number[] }) {
+  const t = p.tokens;
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: t.space.xs }}>
+      {widths.map((w, i) => (
+        <div key={i} style={{ height: t.space.xs / 2, width: `${w}%`, background: t.colour.line }} />
+      ))}
+    </div>
+  );
+}
+
+function Letterhead(p: PageProps) {
+  const t = p.tokens;
+  const f = field(p, 'letterhead');
+  const main = p.colours[0];
+  const address = lines(f('address'), 3);
+  const sheetH = plate(t).h - 2 * t.space.lg;
+  const sheetW = sheetH / Math.SQRT2;
+  const mark = fit(p.client.logo.aspect, sheetW * (40 / 210), sheetH * 0.09);
+  const details = [f('email'), f('phone'), f('website')];
+  return (
+    <Plate
+      p={p}
+      standfirst={f('intro')}
+      notes={
+        <Notes
+          p={p}
+          rows={[
+            ['Size', 'A4, 210 × 297 mm'],
+            ['Logo', 'Top left, up to 40 mm wide'],
+            ['Letter', `${p.fonts.body.name} at 10 pt`],
+            ['Margins', '20 mm all round'],
+          ]}
+        />
+      }
+    >
+      <Field p={p} bg={t.colour.tint} flex={3} style={{ padding: t.space.lg, ...centred }}>
+        <div style={{ width: sheetW, height: sheetH, boxSizing: 'border-box', background: t.colour.light, color: t.colour.dark, padding: sheetW * (20 / 210), display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+          <Logo p={p} w={mark.w} h={mark.h} />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: t.space.md }}>
+            <TextLines p={p} widths={[32, 24]} />
+            <TextLines p={p} widths={[100, 96, 100, 88, 100, 62]} />
+            <TextLines p={p} widths={[100, 92, 97, 70]} />
+            <TextLines p={p} widths={[26]} />
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', columnGap: t.space.sm, fontSize: t.type.caption * 0.64, lineHeight: t.lineHeight.snug, overflowWrap: 'anywhere' }}>
+            {[address, details].map((col, i) => (
+              <div key={i}>
+                {col.map((l, j) => (
+                  <div key={j}>{l}</div>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      </Field>
+      <Field p={p} bg={main.hex} flex={2} style={{ justifyContent: 'space-between', paddingTop: t.space.margin * 0.75 }}>
+        <Kicker p={p}>The details at the foot</Kicker>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: t.space.md, fontSize: t.type.standfirst, lineHeight: t.lineHeight.snug, overflowWrap: 'anywhere' }}>
+          {[address, details].map((col, i) => (
+            <div key={i}>
+              {col.map((l, j) => (
+                <div key={j}>{l}</div>
+              ))}
+            </div>
+          ))}
+        </div>
+      </Field>
+    </Plate>
+  );
+}
+
+function EmailSignature(p: PageProps) {
+  const t = p.tokens;
+  const f = field(p, 'email-signature');
+  const main = p.colours[0];
+  const { h } = plate(t);
+  const tile = h * 0.24;
+  const mark = fit(p.client.logo.aspect, tile * 0.76, tile * 0.6);
+  return (
+    <Plate
+      p={p}
+      standfirst={f('intro')}
+      notes={
+        <Notes
+          p={p}
+          rows={[
+            ['Width', 'Up to 600 px'],
+            ['Logo', `One colour on ${main.name}`],
+            ['Name', `${p.fonts.heading.name}, or Georgia`],
+            ['Details', `${p.fonts.body.name}, or Arial`],
+          ]}
+        />
+      }
+    >
+      {/* The message runs off the top of the plate; its sign-off is what matters here. */}
+      <Field p={p} bg={t.colour.tint} style={{ padding: `0 0 ${t.space.xl}px`, alignItems: 'center' }}>
+        <div style={{ width: cols(t, 8), flex: 1, boxSizing: 'border-box', background: t.colour.light, color: t.colour.dark, padding: t.space.margin, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: t.space.md }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: t.space.lg }}>
+            <TextLines p={p} widths={[100, 94, 98, 58]} />
+            <TextLines p={p} widths={[96, 100, 91, 97, 40]} />
+            <TextLines p={p} widths={[18]} />
+          </div>
+          <div style={{ display: 'flex', gap: t.space.md }}>
+            <div style={{ width: tile, height: tile, flex: 'none', background: main.hex, boxShadow: edge(p, main.hex), display: 'flex', ...centred }}>
+              <Logo p={p} w={mark.w} h={mark.h} filter={monoFilter(p, main.hex)} />
+            </div>
+            <div style={{ minWidth: 0, flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', overflowWrap: 'anywhere' }}>
+              <div>
+                <Headline p={p} size={fitText(f('person'), cols(t, 8) - 2 * t.space.margin - tile - t.space.md, 2 * t.type.h3 * 1.3, t.type.h2, t.lineHeight.tight)}>
+                  {f('person')}
+                </Headline>
+                <div style={{ color: t.colour.muted, marginTop: t.space.xs }}>{f('role')}</div>
+              </div>
+              <div style={{ lineHeight: t.lineHeight.snug }}>
+                <div>{f('phone')}</div>
+                <div>{f('email')}</div>
+                <div>{f('website')}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </Field>
+    </Plate>
+  );
+}
+
+function LogoOnColour(p: PageProps) {
+  const t = p.tokens;
+  const f = field(p, 'logo-on-colour');
+  const grounds = [{ name: 'Light', hex: t.colour.light }, ...p.colours, { name: 'Dark', hex: t.colour.dark }];
+  const { w, h } = plate(t);
+  const mark = fit(p.client.logo.aspect, w / grounds.length - 2 * t.space.md, h * 0.26);
+  return (
+    <Plate
+      p={p}
+      standfirst={f('intro')}
+      notes={
+        <div>
+          <Caption p={p}>The rule</Caption>
+          <Body p={p}>{f('rule')}</Body>
+        </div>
+      }
+    >
+      {grounds.map((g, i) => {
+        const full = i === 0;
+        const white = inkOn(p, g.hex) === t.colour.light;
+        return (
+          <Field key={i} p={p} bg={g.hex} style={{ padding: `${t.space.margin * 0.75}px ${t.space.md}px ${t.space.margin}px`, justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <Kicker p={p}>{g.name}</Kicker>
+            <Logo p={p} w={mark.w} h={mark.h} filter={full ? undefined : monoFilter(p, g.hex)} style={{ alignSelf: 'center' }} />
+            <div>{full ? 'Full colour' : white ? 'White logo' : 'Black logo'}</div>
+          </Field>
+        );
+      })}
+    </Plate>
+  );
+}
+
 const pages: PageDef[] = [
   { id: 'cover', title: 'Cover', section: 'Cover', Page: Cover },
   { id: 'contents', title: 'Contents', section: 'Contents', Page: Contents },
@@ -851,6 +1020,6 @@ const pages: PageDef[] = [
   { id: 'back-cover', title: 'Back cover', section: 'Back cover', Page: BackCover },
 ];
 
-const layouts: Template['layouts'] = {};
+const layouts: Template['layouts'] = { letterhead: Letterhead, 'email-signature': EmailSignature, 'logo-on-colour': LogoOnColour };
 
 export const template3: Template = { id: 'template-3', name: 'Template 3', tokens, pages, layouts };
