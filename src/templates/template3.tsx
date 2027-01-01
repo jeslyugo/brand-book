@@ -601,6 +601,46 @@ function ColoursInUse(p: PageProps) {
   );
 }
 
+function TypographyPage(p: PageProps) {
+  const t = p.tokens;
+  const main = p.colours[0];
+  const faces = [
+    { role: 'Headlines', face: p.fonts.heading, bg: main.hex },
+    { role: 'Everything people read closely', face: p.fonts.body, bg: t.colour.tint },
+  ];
+  return (
+    <Plate
+      p={p}
+      standfirst="Two typefaces: one for headlines, one for everything people read closely."
+      notes={
+        <Body p={p}>
+          Headlines are set in {p.fonts.heading.name}. Paragraphs, captions and labels are set in {p.fonts.body.name}.
+        </Body>
+      }
+    >
+      {faces.map(({ role, face, bg }) => {
+        const set: CSSProperties = { fontFamily: face.stack, fontWeight: face.weight };
+        return (
+          <Field key={role} p={p} bg={bg} style={{ justifyContent: 'space-between', paddingTop: t.space.margin * 0.75 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: t.space.md }}>
+              <Kicker p={p}>{role}</Kicker>
+              <div style={{ ...set, fontSize: t.type.h2, lineHeight: t.lineHeight.tight }}>{face.name}</div>
+              <div style={{ ...set, fontSize: t.type.standfirst, lineHeight: t.lineHeight.body, overflowWrap: 'anywhere' }}>
+                ABCDEFGHIJKLMNOPQRSTUVWXYZ
+                <br />
+                abcdefghijklmnopqrstuvwxyz
+                <br />
+                0123456789 &amp; ! ? ( ) @
+              </div>
+            </div>
+            <div style={{ ...set, fontSize: t.type.display * 2, lineHeight: 0.8, letterSpacing: t.tracking.display }}>Aa</div>
+          </Field>
+        );
+      })}
+    </Plate>
+  );
+}
+
 const pages: PageDef[] = [
   { id: 'cover', title: 'Cover', section: 'Cover', Page: Cover },
   { id: 'contents', title: 'Contents', section: 'Contents', Page: Contents },
@@ -610,6 +650,7 @@ const pages: PageDef[] = [
   { id: 'misuse', title: 'Wrong ways to use the logo', section: 'Logo', Page: Misuse },
   { id: 'colours', title: 'Colour palette', section: 'Colour', Page: ColoursPage },
   { id: 'colours-in-use', title: 'Colours in use', section: 'Colour', Page: ColoursInUse },
+  { id: 'typography', title: 'Typography', section: 'Type', Page: TypographyPage },
 ];
 
 const layouts: Template['layouts'] = {};
