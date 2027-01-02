@@ -44,7 +44,7 @@
 
 Not built yet. These are the rules for when it is.
 
-- **Price:** Pro costs **[price not set yet]** naira, paid once, for one year. Don't build the payment until this is filled in. (The $29/month in `docs/04-flows-and-screens.md` is old.)
+- **Price:** Pro costs **15,000 naira** (1,500,000 kobo), paid once, for one year. (The $29/month in `docs/04-flows-and-screens.md` is old.)
 - **Kobo:** Paystack counts in kobo, 100 kobo to a naira. Send and compare amounts in kobo, as whole numbers.
 - **Test mode:** use Paystack in test mode everywhere, production included, until launch day.
 - **Starting a payment:** the server starts it and sets the price and the person. Nothing from the browser decides either.
