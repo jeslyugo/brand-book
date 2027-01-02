@@ -49,6 +49,7 @@ Not built yet. These are the rules for when it is.
 - **Test mode:** use Paystack in test mode everywhere, production included, until launch day.
 - **Starting a payment:** the server starts it and sets the price and the person. Nothing from the browser decides either.
 - **Checking a payment:** the server asks Paystack about it and checks all four: it is paid, in naira (NGN), for the full price, and for this person. Only then does it set "Pro until". If any check fails, nothing changes.
+- **Paying again early:** the new year starts the day they pay. "Pro until" becomes one year from that payment, and any time left on the old year isn't added.
 - **Never twice:** the same payment never counts twice, whether the person reloads the page, the webhook repeats, or both arrive at once. The database enforces it, with one row per Paystack reference.
 - **Webhook:** it runs the same checks and sets "Pro until" the same way, so a person who closes the tab after paying still gets Pro.
 - **Webhook signature:** if `PAYSTACK_WEBHOOK_SECRET` is set, check the `Paystack-Signature` header with it; if not, check `x-paystack-signature` with `PAYSTACK_SECRET_KEY`. Check the raw body before reading it, and refuse anything that doesn't match. The two headers are signed differently, so read Paystack's webhook docs before writing this.
