@@ -337,3 +337,19 @@ input {
     transition: none !important;
   }
 }
+
+/* Development or Staging, in the corner; never in production (src/EnvLabel.tsx). Clicks pass through it. */
+.env-label {
+  position: fixed;
+  left: var(--s-2);
+  bottom: var(--s-2);
+  z-index: 30;
+  padding: 0 var(--s-2);
+  border-radius: var(--r-pill);
+  background: var(--ink);
+  color: var(--surface);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 18px;
+  pointer-events: none;
+}

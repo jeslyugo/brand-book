@@ -25,6 +25,21 @@
 
 **Full documents:** `docs/01-problem.md`, `02-prd.md`, `03-mvp.md`, `04-flows-and-screens.md`, `05-build-plan.md`, `06-design-system.md` (the app's own look) and `07-stage-1-plan.md` (stage 1 in three checkpoints) and `08-stage-2-plan.md` (stage 2 in three checkpoints). Where they differ, `05-build-plan.md` sets scope.
 
+## Environments
+
+| Place | Where it runs | Keys live in | Corner label |
+| --- | --- | --- | --- |
+| Development | the laptop, `npm run dev` | `.env.local` (git ignores it) | Development |
+| Staging | the `stage-3` branch on Vercel: https://brand-book-git-stage-3-chibugokoro-2637s-projects.vercel.app | Vercel, Preview | Staging |
+| Production | `main` on Vercel: https://brand-book-zeta-five.vercel.app | Vercel, Production | none |
+
+- Work goes to `stage-3` first. It reaches `main`, and so the live app, only after it's checked on staging.
+- The label (`src/EnvLabel.tsx`) reads `VITE_VERCEL_ENV`, which Vercel sets when it builds. Every branch except `main` is a Preview build, so other branches' links say Staging too. The label is never in the PDF or PNG pages.
+- `.env.example` names every key and where it goes, with no values, and stays in git. Add a new key there in the same commit that first uses it.
+- Paystack: the test key in Preview, the live key in Production only. Secret keys never go in `.env.local` or start with `VITE_`.
+- All three places share one Supabase project for now, so an account or client changed on staging changes in the live app too.
+- Staging links ask for a Vercel login.
+
 ## Rules
 
 **Stack**
