@@ -36,9 +36,22 @@
 - Work goes to `stage-3` first. It reaches `main`, and so the live app, only after it's checked on staging.
 - The label (`src/EnvLabel.tsx`) reads `VITE_VERCEL_ENV`, which Vercel sets when it builds. Every branch except `main` is a Preview build, so other branches' links say Staging too. The label is never in the PDF or PNG pages.
 - `.env.example` names every key and where it goes, with no values, and stays in git. Add a new key there in the same commit that first uses it.
-- Paystack: the test key in Preview, the live key in Production only. Secret keys never go in `.env.local` or start with `VITE_`.
+- Paystack: test keys in Preview and Production until launch day. On launch day the live keys go in Production only. Secret keys never go in `.env.local` or start with `VITE_`.
 - All three places share one Supabase project for now, so an account or client changed on staging changes in the live app too.
 - Staging links ask for a Vercel login.
+
+## Payments
+
+Not built yet. These are the rules for when it is.
+
+- **Price:** Pro costs **[price not set yet]** naira, paid once, for one year. Don't build the payment until this is filled in. (The $29/month in `docs/04-flows-and-screens.md` is old.)
+- **Kobo:** Paystack counts in kobo, 100 kobo to a naira. Send and compare amounts in kobo, as whole numbers.
+- **Test mode:** use Paystack in test mode everywhere, production included, until launch day.
+- **Starting a payment:** the server starts it and sets the price and the person. Nothing from the browser decides either.
+- **Checking a payment:** the server asks Paystack about it and checks all four: it is paid, in naira (NGN), for the full price, and for this person. Only then does it set "Pro until". If any check fails, nothing changes.
+- **Never twice:** the same payment never counts twice, whether the person reloads the page, the webhook repeats, or both arrive at once. The database enforces it, with one row per Paystack reference.
+- **Webhook:** it runs the same checks and sets "Pro until" the same way, so a person who closes the tab after paying still gets Pro.
+- **Webhook signature:** if `PAYSTACK_WEBHOOK_SECRET` is set, check the `Paystack-Signature` header with it; if not, check `x-paystack-signature` with `PAYSTACK_SECRET_KEY`. Check the raw body before reading it, and refuse anything that doesn't match. The two headers are signed differently, so read Paystack's webhook docs before writing this.
 
 ## Rules
 
